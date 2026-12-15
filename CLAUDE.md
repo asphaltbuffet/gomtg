@@ -13,7 +13,6 @@ mise run build       # go build → dist/gomtg
 mise run test        # gotestsum, race detector, coverage → bin/coverage.out
 mise run lint        # golangci-lint --fix → bin/golangci-lint.html
 mise run generate    # go generate ./... (stringer for iota enums)
-mise run mock        # regenerate mocks via mockery
 mise run dev         # generate + lint + test + snapshot + mock
 mise run snapshot    # goreleaser build (single target, no release)
 mise run cover       # coverage HTML → bin/coverage.html
@@ -56,7 +55,6 @@ Always run `mise run lint` and `mise run test` before committing.
 - Timestamps: RFC3339 with UTC `Z` suffix
 - No type assertions / `any` casts — prefer typed interfaces
 - No magic numbers — use stdlib constants
-- UI: silence is success; verbose output only with `-v`/`--verbose`; `--json` on all commands
 
 ### Fakes vs. mocks
 
@@ -64,6 +62,20 @@ Always run `mise run lint` and `mise run test` before committing.
 
 ## Shell Tooling Preferences
 
-- `fd -H` over `find`, `rg` over `grep`, `sd` over `sed`, `jq` for JSON
+- `jq` for JSON
 - No `&&` between shell commands — run as separate tool calls
 - No `git` commands — use `jj` equivalents
+
+## Agent skills
+
+### Issue tracker
+
+Issues and PRDs live in GitHub Issues on `asphaltbuffet/gomtg`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Five triage roles mapped to this repo's labels: `to_triage`, `needs_info`, `ready_afk`, `ready_human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
