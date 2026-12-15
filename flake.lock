@@ -100,11 +100,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797342399,
-        "narHash": "sha256-lEM+mqqlhiUTs9ubtqZCEa08zX67IeqnbODQje1l2To=",
+        "lastModified": 1797347323,
+        "narHash": "sha256-e6A04tXde/4o2q6oG/R5dQveO+mHz9oZacmKIl4IEBY=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "edb5a30e7df4fe9d80462f655fcb7a2a730d3dfe",
+        "rev": "01526e4bfdf3a117d7c801eca59bb193003a4c8f",
         "type": "github"
       },
       "original": {

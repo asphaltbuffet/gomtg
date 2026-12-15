@@ -13,7 +13,13 @@ permissions:
 
 jobs:
   govulncheck:
-    uses: asphaltbuffet/.github/.github/workflows/vulncheck.yml@main
+    name: Run govulncheck
+    runs-on: ubuntu-latest
+    steps:
+      - id: govulncheck
+        uses: golang/govulncheck-action@v1
+        with:
+          go-package: ./...
 
   generate:
     name: Generate
