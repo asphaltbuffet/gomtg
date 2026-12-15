@@ -1,0 +1,12 @@
+gomtg/
+gomtg
+bin/
+dist/
+*.out
+*.test
+manpages/
+completions/
+release_notes/
+**/mocks/*
+.direnv/
+.claude/settings.local.json
