@@ -17,7 +17,32 @@ gomtg.url = "github:asphaltbuffet/gomtg";
 
 ## Usage
 
-TODO
+### Draw odds
+
+```bash
+gomtg odds --size 60 --copies 4 --turn 3
+```
+
+Shows the chance of drawing exactly, and at least, one of 4 copies by turn 3 from a 60-card library. No deck or card data is needed.
+
+| Flag | Meaning |
+|---|---|
+| `--at-least N` | number of copies wanted (default 1) |
+| `--play` | going first in a two-player game, which skips the turn 1 draw |
+| `--mulligans N` | also show the chance that one of the first N + 1 opening hands works; needs `--turn 0` |
+| `--json` | print the result as JSON |
+
+### Configuration
+
+Settings are read from the first of: `--config`, `GOMTG_CONFIG`, and `$XDG_CONFIG_HOME/gomtg/gomtg.toml` (by default `~/.config/gomtg/gomtg.toml`). `--no-config` skips the file.
+
+```toml
+format = "commander" # default deck format; "standard" if not set
+```
+
+`GOMTG_FORMAT` overrides the file.
+
+The output mode is not a file setting. Use `--json` or `GOMTG_JSON=true`, and `--quiet` or `GOMTG_QUIET=true`. A flag wins over its variable.
 
 ## Development
 

@@ -57,3 +57,13 @@ func (w *OutputWriter) JSON(v any) error {
 	enc.SetIndent("", "  ")
 	return enc.Encode(v)
 }
+
+// Result writes a command's result: as JSON in JSON mode, otherwise by calling
+// table. Both must show the same value. Quiet mode does not hide results.
+func (w *OutputWriter) Result(v any, table func(io.Writer) error) error {
+	if w.jsonMode {
+		return w.JSON(v)
+	}
+
+	return table(w.out)
+}

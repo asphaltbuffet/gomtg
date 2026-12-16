@@ -53,6 +53,8 @@ func NewRootCmd() *cobra.Command {
 	rootCmd.PersistentFlags().String("config", "", "config file path (default: XDG config dirs)")
 	rootCmd.PersistentFlags().Bool("no-config", false, "skip config file loading")
 
+	rootCmd.AddCommand(newOddsCmd())
+
 	return rootCmd
 }
 
