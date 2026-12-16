@@ -92,6 +92,16 @@ func TestConfigFileReachesApp(t *testing.T) {
 	})
 }
 
+func TestNoConfigKeepsEnvironment(t *testing.T) {
+	setDefaultConfig(t, "format = \"modern\"\n")
+	t.Setenv("GOMTG_FORMAT", "commander")
+
+	cfg, err := appConfig(t, "--no-config")
+
+	require.NoError(t, err)
+	assert.Equal(t, "commander", cfg.Format)
+}
+
 func TestBadConfigFile(t *testing.T) {
 	t.Run("is reported", func(t *testing.T) {
 		setDefaultConfig(t, "format = \n")

@@ -99,6 +99,16 @@ func TestNew_UnreadableDefaultFileIsReported(t *testing.T) {
 	require.ErrorContains(t, err, path)
 }
 
+func TestNewWithFS_EmptyFormatMeansUnset(t *testing.T) {
+	fsys := afero.NewMemMapFs()
+	writeFile(t, fsys, isolateEnv(t), "format = \"\"\n")
+
+	cfg, err := config.NewWithFS(fsys, "")
+
+	require.NoError(t, err)
+	assert.Equal(t, "standard", cfg.Format)
+}
+
 func TestNewWithFS_OutputModeIsNotAFileSetting(t *testing.T) {
 	fsys := afero.NewMemMapFs()
 	writeFile(t, fsys, isolateEnv(t), "json = true\nquiet = true\n[output]\njson = true\nquiet = true\n")

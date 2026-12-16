@@ -30,12 +30,12 @@ func NewRootCmd() *cobra.Command {
 			var err error
 
 			if noConfig {
-				cfg = config.GetDefaults()
+				cfg, err = config.NewWithoutFile()
 			} else {
 				cfg, err = config.New(configPath)
-				if err != nil {
-					return fmt.Errorf("loading config: %w", err)
-				}
+			}
+			if err != nil {
+				return fmt.Errorf("loading config: %w", err)
 			}
 
 			cfg.Output, err = outputConfig(cmd)

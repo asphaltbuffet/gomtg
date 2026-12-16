@@ -42,6 +42,11 @@ func NewWithFS(fs afero.Fs, fp string) (*Config, error) {
 	return loadConfig(fs, fp)
 }
 
+// NewWithoutFile creates a Config from defaults and environment variables only.
+func NewWithoutFile() (*Config, error) {
+	return decode(newViper())
+}
+
 // GetDefaults returns a Config populated with default values.
 func GetDefaults() *Config {
 	return &Config{Format: DefaultFormat}
