@@ -1,0 +1,133 @@
+# Usage guide
+
+This guide assumes `gomtg` is [installed](installation.md). For every flag and JSON field, see the [command reference](api.md).
+
+## The numbers `odds` needs
+
+| Flag | What to give it |
+|---|---|
+| `--size` | Cards in the library. Leave out commanders: a Commander deck with one commander has 99. |
+| `--hits` | How many of those cards you would be happy to draw. |
+| `--turn` | The turn to count to. `0` is the opening hand. |
+
+A hit can be anything: 4 copies of one card, all 37 lands, or every removal spell in the deck. Count them yourself and pass the total.
+
+## Common questions
+
+### Will I find one of my 4 copies by turn 3?
+
+```console
+$ gomtg odds --size 60 --hits 4 --turn 3
+Library: 60 cards, 4 hits
+Turn 3: 10 cards seen
+┌────────────┬────────┐
+│ Draw       │ Chance │
+├────────────┼────────┤
+│ Exactly 1  │ 40.19% │
+│ At least 1 │ 52.77% │
+└────────────┴────────┘
+```
+
+"At least 1" is usually the number you want. "Exactly 1" leaves out the hands where you draw two or more.
+
+If you go first in a two-player game, add `--play`. You skip the turn 1 draw, so by turn 3 you have seen 9 cards and the chance falls to 48.75%.
+
+### Will I have enough lands?
+
+Use `--at-least` to ask for more than one hit. This is the chance of having 4 lands by turn 4 with 37 lands in 99 cards:
+
+```console
+$ gomtg odds --size 99 --hits 37 --turn 4 --at-least 4
+Library: 99 cards, 37 hits
+Turn 4: 11 cards seen
+┌────────────┬────────┐
+│ Draw       │ Chance │
+├────────────┼────────┤
+│ Exactly 4  │ 25.77% │
+│ At least 4 │ 64.88% │
+└────────────┴────────┘
+```
+
+### How much does a mulligan help?
+
+With `--turn 0`, `--mulligans N` adds the chance that at least one of the first N + 1 opening hands works:
+
+```console
+$ gomtg odds --size 99 --hits 37 --turn 0 --at-least 3 --mulligans 1
+Library: 99 cards, 37 hits
+Turn 0: 7 cards seen
+┌──────────────────────────────┬────────┐
+│ Draw                         │ Chance │
+├──────────────────────────────┼────────┤
+│ Exactly 3                    │ 29.12% │
+│ At least 3                   │ 52.47% │
+│ At least 3 in one of 2 hands │ 77.41% │
+└──────────────────────────────┴────────┘
+```
+
+Every opening hand counts as 7 cards, before any are put back for a mulligan. The chance is therefore too high if you want more hits than you would keep, such as 5 hits after 3 mulligans.
+
+### What changes if I run one more land?
+
+`--json` makes comparisons easy to script. This uses [`jq`](https://jqlang.org/):
+
+```console
+$ for lands in 35 36 37 38; do
+>   gomtg odds --size 99 --hits $lands --turn 4 --at-least 4 --json |
+>     jq -r '"\(.hits) lands: \(.at_least_chance * 100 | round)%"'
+> done
+35 lands: 59%
+36 lands: 62%
+37 lands: 65%
+38 lands: 68%
+```
+
+Chances in JSON run from 0 to 1 and are not rounded.
+
+## Configuration
+
+gomtg reads one TOML file, the first of:
+
+1. the path given to `--config`
+2. the path in `GOMTG_CONFIG`
+3. `$XDG_CONFIG_HOME/gomtg/gomtg.toml`, or `~/.config/gomtg/gomtg.toml` if `XDG_CONFIG_HOME` is not set
+
+The file is optional, but a file you name with `--config` or `GOMTG_CONFIG` must exist. `--no-config` skips the file; environment variables still apply.
+
+```toml
+format = "commander" # default deck format; "standard" if not set
+```
+
+`GOMTG_FORMAT` overrides the file. `odds` does not depend on the format.
+
+### Output mode
+
+JSON and quiet output are chosen for each run, so they are not file settings:
+
+| Flag | Variable | Effect |
+|---|---|---|
+| `--json`, `-j` | `GOMTG_JSON=true` | print the result as JSON |
+| `--quiet` | `GOMTG_QUIET=true` | hide non-essential messages; results are always printed |
+
+A flag wins over its variable, so `--json=false` gives a table even when `GOMTG_JSON=true`.
+
+## Shell completion
+
+`gomtg completion` supports bash, zsh, fish and PowerShell. To load it in the current bash session:
+
+```bash
+source <(gomtg completion bash)
+```
+
+`gomtg completion zsh --help`, and the same for the other shells, explains how to load it permanently.
+
+## Common errors
+
+| Message | What to do |
+|---|---|
+| `required flag(s) "turn" not set` | Give `--size`, `--hits` and `--turn` every time. |
+| `61 hits cannot fit in a library of 60 cards` | Check whether `--size` and `--hits` are swapped. |
+| `turn 54 sees 61 cards, but the library has only 60` | The library runs out before that turn. Use an earlier one. |
+| `mulligans only apply to opening hands, so turn must be 0` | Use `--turn 0` with `--mulligans`. |
+| `loading config: reading config "…": … no such file or directory` | The file named by `--config` or `GOMTG_CONFIG` does not exist. |
+| `GOMTG_JSON must be true or false, got "maybe"` | Set the variable to `true`, `false`, `1` or `0`, or unset it. |
