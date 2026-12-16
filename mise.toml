@@ -89,8 +89,8 @@ description = "Update gomod2nix.toml dependency lockfile"
 hide = true
 sources = ["go.sum"]
 outputs = ["gomod2nix.toml"]
-# The only version is the one in flake.lock, so that this and the Nix build agree.
-run = "nix run --inputs-from . gomod2nix -- generate"
+# Uses the version in flake.lock, so that this and the Nix build agree.
+run = "nix run .#gomod2nix -- generate"
 
 [tasks.snapshot]
 description = "goreleaser build snapshot"
