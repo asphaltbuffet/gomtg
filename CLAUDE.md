@@ -11,12 +11,13 @@ Use **jujutsu** (`jj`), not `git`. Never run `git` commands directly.
 ```bash
 mise run build       # go build → dist/gomtg
 mise run test        # gotestsum, race detector, coverage → bin/coverage.out
-mise run lint        # golangci-lint --fix → bin/golangci-lint.html
+mise run lint        # golangci-lint → bin/golangci-lint.html
+mise run lint-fix    # same, with --fix
 mise run generate    # go generate ./... (stringer for iota enums)
-mise run dev         # generate + lint + test + snapshot + mock
+mise run dev         # generate + lint + test + snapshot
 mise run snapshot    # goreleaser build (single target, no release)
 mise run cover       # coverage HTML → bin/coverage.html
-mise run mod-tidy    # go mod tidy + gomod2nix generate
+mise run mod-tidy    # go mod tidy + gomod2nix generate (needs Nix)
 
 # Run a single test package
 gotestsum -- -race ./internal/...
@@ -33,22 +34,26 @@ Always run `mise run lint` and `mise run test` before committing.
 
 ## Architecture
 
-<!-- TODO: describe the high-level architecture (e.g. event sourcing, layered, hexagonal) -->
+Layered: `cmd` → `internal/app` → `internal/analysis` → one result struct → table (`internal/render`) or JSON. `internal/analysis` holds pure functions only: no file, network, or terminal work.
+
+See `docs/architecture.md` for the current code and `docs/design.md` for planned features.
 
 ## Repository Layout
 
-```
-<!-- TODO: fill in directory tree with descriptions -->
-```
+See `docs/structure.md` for the tree, what belongs in each folder, and how to add a command.
 
 ## Key Patterns
 
-<!-- TODO: document constructor patterns, output conventions, testing approach, etc. -->
+- **Output:** commands finish with `OutputWriter.Result`, so the table and the JSON come from the same struct. Its JSON tags are public field names.
+- **Config:** the root command loads it into the context; commands get it through `newApp(cmd.Context())`. JSON and quiet output come from flags or environment variables, never from the config file.
+- **Styles:** define them only in `internal/styles`. Never import `lipgloss/v2/compat`: it queries the terminal at startup.
+- **Tests:** isolate the developer's own config first, with `setDefaultConfig` (`cmd`) or `isolateEnv` (`internal/config`). See `docs/testing.md`.
+- **Docs:** when a command, flag, or setting changes, update `docs/usage.md` and `docs/api.md`.
 
 ## Code Conventions
 
 - Go 1.27.4, no CGo
-- **Never redeclare a persistent flag as a local flag.** Persistent flags (`--quiet`/`-q`, `--json`, `--config`) are defined on the root command and flow into the config via context.
+- **Never redeclare a persistent flag as a local flag.** Persistent flags (`--quiet`, `--json`/`-j`, `--config`, `--no-config`) are defined on the root command and flow into the config via context.
 - `testify/assert` for non-fatal assertions, `testify/require` for preconditions
 - Wrap errors: `fmt.Errorf("context: %w", err)`
 - Timestamps: RFC3339 with UTC `Z` suffix
