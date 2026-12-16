@@ -3,12 +3,11 @@ package analysis
 import "math"
 
 // Draw describes seeing cards from the top of a shuffled Library, where some of
-// its cards are copies the player wants. It expects 0 <= Copies <= Size and
-// 0 <= Seen <= Size.
+// its cards are hits. It expects 0 <= Hits <= Size and 0 <= Seen <= Size.
 type Draw struct {
-	Size   int // cards in the Library
-	Copies int // cards in the Library that count as a hit
-	Seen   int // cards drawn
+	Size int // cards in the Library
+	Hits int // cards in the Library that count as a hit
+	Seen int // cards drawn
 }
 
 // Exactly returns the chance that exactly n of the cards seen are hits.
@@ -18,8 +17,8 @@ func (d Draw) Exactly(n int) float64 {
 	}
 
 	// Hypergeometric distribution, in logs so that large libraries do not overflow.
-	return math.Exp(logChoose(d.Copies, n) +
-		logChoose(d.Size-d.Copies, d.Seen-n) -
+	return math.Exp(logChoose(d.Hits, n) +
+		logChoose(d.Size-d.Hits, d.Seen-n) -
 		logChoose(d.Size, d.Seen))
 }
 
@@ -39,10 +38,10 @@ func (d Draw) AtLeast(n int) float64 {
 
 // fewest is the smallest possible number of hits: drawing more cards than there
 // are misses forces some.
-func (d Draw) fewest() int { return max(0, d.Seen-(d.Size-d.Copies)) }
+func (d Draw) fewest() int { return max(0, d.Seen-(d.Size-d.Hits)) }
 
 // most is the largest possible number of hits.
-func (d Draw) most() int { return min(d.Copies, d.Seen) }
+func (d Draw) most() int { return min(d.Hits, d.Seen) }
 
 // logChoose returns the natural log of the number of ways to pick k of n items.
 func logChoose(n, k int) float64 {

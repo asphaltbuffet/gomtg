@@ -16,7 +16,7 @@ const MaxLibrarySize = 1_000_000
 // OddsOptions are the plain numbers Odds works from.
 type OddsOptions struct {
 	Size      int  // cards in the Library
-	Copies    int  // cards in the Library that count as a hit
+	Hits      int  // cards in the Library that count as a hit
 	Turn      int  // turn to count to; 0 is the opening hand
 	AtLeast   int  // hits wanted
 	Play      bool // going first in a two-player game, which skips the first draw
@@ -26,7 +26,7 @@ type OddsOptions struct {
 // OddsResult is the answer to an odds question. Chances run from 0 to 1.
 type OddsResult struct {
 	Size          int           `json:"size"`
-	Copies        int           `json:"copies"`
+	Hits          int           `json:"hits"`
 	Turn          int           `json:"turn"`
 	Play          bool          `json:"play"`
 	CardsSeen     int           `json:"cards_seen"`
@@ -43,20 +43,20 @@ type MulliganOdds struct {
 	Chance    float64 `json:"chance"`
 }
 
-// Odds works out the chance of drawing the wanted number of copies.
+// Odds works out the chance of drawing the wanted number of hits.
 func Odds(opts OddsOptions) (*OddsResult, error) {
 	if err := opts.validate(); err != nil {
 		return nil, err
 	}
 
-	draw := Draw{Size: opts.Size, Copies: opts.Copies, Seen: CardsSeen(opts.Turn, opts.Play)}
+	draw := Draw{Size: opts.Size, Hits: opts.Hits, Seen: CardsSeen(opts.Turn, opts.Play)}
 	if draw.Seen > draw.Size {
 		return nil, fmt.Errorf("turn %d sees %d cards, but the library has only %d", opts.Turn, draw.Seen, draw.Size)
 	}
 
 	res := &OddsResult{
 		Size:          opts.Size,
-		Copies:        opts.Copies,
+		Hits:          opts.Hits,
 		Turn:          opts.Turn,
 		Play:          opts.Play,
 		CardsSeen:     draw.Seen,
@@ -94,10 +94,10 @@ func (o OddsOptions) validate() error {
 		return fmt.Errorf("library size must be at least 1, got %d", o.Size)
 	case o.Size > MaxLibrarySize:
 		return fmt.Errorf("library size must be at most %d, got %d", MaxLibrarySize, o.Size)
-	case o.Copies < 0:
-		return fmt.Errorf("copies cannot be negative, got %d", o.Copies)
-	case o.Copies > o.Size:
-		return fmt.Errorf("%d copies cannot fit in a library of %d cards", o.Copies, o.Size)
+	case o.Hits < 0:
+		return fmt.Errorf("hits cannot be negative, got %d", o.Hits)
+	case o.Hits > o.Size:
+		return fmt.Errorf("%d hits cannot fit in a library of %d cards", o.Hits, o.Size)
 	case o.Turn < 0:
 		return fmt.Errorf("turn cannot be negative, got %d", o.Turn)
 	case o.Turn > o.Size:

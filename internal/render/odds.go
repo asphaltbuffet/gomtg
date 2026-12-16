@@ -34,8 +34,8 @@ func Odds(w io.Writer, res *analysis.OddsResult) error {
 		rows.Row(fmt.Sprintf("At least %d in one of %d hands", res.AtLeast, m.Hands), chance(m.Chance))
 	}
 
-	_, err := lipgloss.Fprintf(w, "Library: %d cards, %d copies\nTurn %d: %d cards seen\n%s\n",
-		res.Size, res.Copies, res.Turn, res.CardsSeen, rows)
+	_, err := lipgloss.Fprintf(w, "Library: %d cards, %d hits\nTurn %d: %d cards seen\n%s\n",
+		res.Size, res.Hits, res.Turn, res.CardsSeen, rows)
 	if err != nil {
 		return fmt.Errorf("writing odds: %w", err)
 	}

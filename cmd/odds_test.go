@@ -30,7 +30,7 @@ func run(t *testing.T, args ...string) (string, string, error) {
 func TestOddsCmd_Table(t *testing.T) {
 	setDefaultConfig(t, "")
 
-	out, _, err := run(t, "odds", "--size", "60", "--copies", "4", "--turn", "3")
+	out, _, err := run(t, "odds", "--size", "60", "--hits", "4", "--turn", "3")
 
 	require.NoError(t, err)
 	assert.Contains(t, out, "10 cards seen")
@@ -41,7 +41,7 @@ func TestOddsCmd_Table(t *testing.T) {
 func TestOddsCmd_JSON(t *testing.T) {
 	setDefaultConfig(t, "")
 
-	out, _, err := run(t, "odds", "--size", "60", "--copies", "4", "--turn", "0",
+	out, _, err := run(t, "odds", "--size", "60", "--hits", "4", "--turn", "0",
 		"--play", "--at-least", "2", "--mulligans", "1", "--json")
 	require.NoError(t, err)
 
@@ -49,7 +49,7 @@ func TestOddsCmd_JSON(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(out), &got))
 
 	want, err := analysis.Odds(analysis.OddsOptions{
-		Size: 60, Copies: 4, AtLeast: 2, Play: true, Mulligans: 1,
+		Size: 60, Hits: 4, AtLeast: 2, Play: true, Mulligans: 1,
 	})
 	require.NoError(t, err)
 	assert.Equal(t, want, &got)
@@ -58,7 +58,7 @@ func TestOddsCmd_JSON(t *testing.T) {
 func TestOddsCmd_QuietKeepsTheResult(t *testing.T) {
 	setDefaultConfig(t, "")
 
-	out, _, err := run(t, "odds", "--size", "60", "--copies", "4", "--turn", "3", "--quiet")
+	out, _, err := run(t, "odds", "--size", "60", "--hits", "4", "--turn", "3", "--quiet")
 
 	require.NoError(t, err)
 	assert.Contains(t, out, "At least 1")
@@ -69,10 +69,10 @@ func TestOddsCmd_Errors(t *testing.T) {
 		args []string
 		want string
 	}{
-		"missing numbers":        {[]string{"--size", "60"}, `"copies", "turn" not set`},
-		"more copies than cards": {[]string{"--size", "40", "--copies", "41", "--turn", "1"}, "41 copies"},
+		"missing numbers":      {[]string{"--size", "60"}, `"hits", "turn" not set`},
+		"more hits than cards": {[]string{"--size", "40", "--hits", "41", "--turn", "1"}, "41 hits"},
 		"mulligans after turn 0": {
-			[]string{"--size", "60", "--copies", "4", "--turn", "2", "--mulligans", "1"}, "turn must be 0",
+			[]string{"--size", "60", "--hits", "4", "--turn", "2", "--mulligans", "1"}, "turn must be 0",
 		},
 	}
 
@@ -111,13 +111,13 @@ func TestHelpersWorkWithABadConfigFile(t *testing.T) {
 func TestOddsCmd_JSONFieldNames(t *testing.T) {
 	setDefaultConfig(t, "")
 
-	out, _, err := run(t, "odds", "--size", "7", "--copies", "7", "--turn", "0",
+	out, _, err := run(t, "odds", "--size", "7", "--hits", "7", "--turn", "0",
 		"--at-least", "7", "--mulligans", "1", "--json")
 
 	require.NoError(t, err)
 	assert.JSONEq(t, `{
 		"size": 7,
-		"copies": 7,
+		"hits": 7,
 		"turn": 0,
 		"play": false,
 		"cards_seen": 7,

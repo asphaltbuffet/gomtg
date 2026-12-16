@@ -20,14 +20,14 @@ gomtg.url = "github:asphaltbuffet/gomtg";
 ### Draw odds
 
 ```bash
-gomtg odds --size 60 --copies 4 --turn 3
+gomtg odds --size 60 --hits 4 --turn 3
 ```
 
-Shows the chance of drawing exactly, and at least, one of 4 copies by turn 3 from a 60-card library. No deck or card data is needed.
+Shows the chance of drawing exactly, and at least, one hit by turn 3 from a 60-card library with 4 hits. A hit is any card you want to draw, such as a copy of one card or any land. No deck or card data is needed.
 
 | Flag | Meaning |
 |---|---|
-| `--at-least N` | number of copies wanted (default 1) |
+| `--at-least N` | number of hits wanted (default 1) |
 | `--play` | going first in a two-player game, which skips the turn 1 draw |
 | `--mulligans N` | also show the chance that one of the first N + 1 opening hands works; needs `--turn 0` |
 | `--json` | print the result as JSON |

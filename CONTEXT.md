@@ -28,6 +28,10 @@ _Avoid_: General
 The cards a player draws from: the main deck minus any **Commander**. All draw odds are computed over the **Library**.
 _Avoid_: Draw pile, deck (when odds are meant)
 
+**Hit**:
+A card in the **Library** that counts as what the player wants to draw, such as any copy of one **Card** or any **Land**.
+_Avoid_: Copy (unless every card wanted is the same **Card**), out, success
+
 **Sideboard**:
 Cards listed outside the main deck. They count toward legality and nothing else.
 _Avoid_: Maybeboard (cards under consideration, which are not part of the **Deck**)

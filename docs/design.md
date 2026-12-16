@@ -201,7 +201,7 @@ Tests use a hand-written fake for card lookup. `cardstore` and `scryfall` are te
 
 - Cards seen by turn T is 7 + T. `--play` (going first in a two-player game) makes it one fewer from turn 1 on; the opening hand (turn 0) is always 7. Every command counts this way.
 - Odds are computed over the library, so commanders are excluded.
-- Works without a deck (`--size`, `--copies`) or with one (`--card`, `--role`, or `--lands`), plus `--turn` and `--at-least` (default 1).
+- Works without a deck (`--size`, `--hits`) or with one (`--card`, `--role`, or `--lands`), plus `--turn` and `--at-least` (default 1).
 - Reports the chance of exactly that many and of at least that many.
 - `--mulligans N` reports the chance that at least one of the first N + 1 opening hands works. It requires `--turn 0`.
 
@@ -214,7 +214,7 @@ Tests use a hand-written fake for card lookup. `cardstore` and `scryfall` are te
 | `curve`, `roles` | `--profile` |
 | `mana` | `--count-phyrexian` |
 | `lands` | with a deck: `--play`; without: `--size`, `--avg-mv`, `--ramp`, `--mdfc` |
-| `odds` | `--size`, `--copies`, `--card`, `--role`, `--lands`, `--turn`, `--at-least`, `--play`, `--mulligans` |
+| `odds` | `--size`, `--hits`, `--card`, `--role`, `--lands`, `--turn`, `--at-least`, `--play`, `--mulligans` |
 | `price` | `--currency`, `--cuts`, `--links` |
 | `sync` | `--force` |
 

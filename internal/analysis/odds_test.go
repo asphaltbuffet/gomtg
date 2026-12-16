@@ -11,7 +11,7 @@ import (
 )
 
 func TestOdds(t *testing.T) {
-	got, err := analysis.Odds(analysis.OddsOptions{Size: 60, Copies: 4, Turn: 3, AtLeast: 1})
+	got, err := analysis.Odds(analysis.OddsOptions{Size: 60, Hits: 4, Turn: 3, AtLeast: 1})
 
 	require.NoError(t, err)
 	assert.Equal(t, 10, got.CardsSeen)
@@ -28,7 +28,7 @@ func TestCardsSeen(t *testing.T) {
 }
 
 func TestOdds_Mulligans(t *testing.T) {
-	got, err := analysis.Odds(analysis.OddsOptions{Size: 60, Copies: 4, AtLeast: 1, Mulligans: 2})
+	got, err := analysis.Odds(analysis.OddsOptions{Size: 60, Hits: 4, AtLeast: 1, Mulligans: 2})
 
 	require.NoError(t, err)
 	require.NotNil(t, got.Mulligan)
@@ -38,9 +38,9 @@ func TestOdds_Mulligans(t *testing.T) {
 
 func TestOdds_PossibleButHopeless(t *testing.T) {
 	for name, opts := range map[string]analysis.OddsOptions{
-		"no copies":               {Size: 60, Copies: 0, Turn: 3, AtLeast: 1},
-		"wants more than copies":  {Size: 60, Copies: 4, Turn: 3, AtLeast: 5},
-		"wants more than is seen": {Size: 60, Copies: 20, Turn: 0, AtLeast: 8},
+		"no hits":                 {Size: 60, Hits: 0, Turn: 3, AtLeast: 1},
+		"wants more than hits":    {Size: 60, Hits: 4, Turn: 3, AtLeast: 5},
+		"wants more than is seen": {Size: 60, Hits: 20, Turn: 0, AtLeast: 8},
 	} {
 		t.Run(name, func(t *testing.T) {
 			got, err := analysis.Odds(opts)
@@ -53,14 +53,14 @@ func TestOdds_PossibleButHopeless(t *testing.T) {
 }
 
 func TestOdds_WholeLibrarySeen(t *testing.T) {
-	got, err := analysis.Odds(analysis.OddsOptions{Size: 40, Copies: 17, Turn: 33, AtLeast: 17})
+	got, err := analysis.Odds(analysis.OddsOptions{Size: 40, Hits: 17, Turn: 33, AtLeast: 17})
 
 	require.NoError(t, err)
 	assert.InDelta(t, 1, got.ExactChance, tolerance)
 }
 
 func TestOdds_LargestLibrary(t *testing.T) {
-	got, err := analysis.Odds(analysis.OddsOptions{Size: analysis.MaxLibrarySize, Copies: 1, AtLeast: 1})
+	got, err := analysis.Odds(analysis.OddsOptions{Size: analysis.MaxLibrarySize, Hits: 1, AtLeast: 1})
 
 	require.NoError(t, err)
 	assert.InDelta(t, 7.0/analysis.MaxLibrarySize, got.AtLeastChance, tolerance)
@@ -72,9 +72,9 @@ func TestOdds_ImpossibleInputs(t *testing.T) {
 		want string
 	}{
 		"empty library":            {analysis.OddsOptions{}, "library size"},
-		"negative copies":          {analysis.OddsOptions{Size: 60, Copies: -1}, "copies"},
-		"absurd library":           {analysis.OddsOptions{Size: math.MaxInt, Copies: 4}, "at most 1000000"},
-		"more copies than cards":   {analysis.OddsOptions{Size: 60, Copies: 61}, "61 copies"},
+		"negative hits":            {analysis.OddsOptions{Size: 60, Hits: -1}, "hits"},
+		"absurd library":           {analysis.OddsOptions{Size: math.MaxInt, Hits: 4}, "at most 1000000"},
+		"more hits than cards":     {analysis.OddsOptions{Size: 60, Hits: 61}, "61 hits"},
 		"negative turn":            {analysis.OddsOptions{Size: 60, Turn: -1}, "turn"},
 		"turn past the library":    {analysis.OddsOptions{Size: 40, Turn: 34}, "41 cards"},
 		"turn that would overflow": {analysis.OddsOptions{Size: 60, Turn: math.MaxInt}, "turn"},
