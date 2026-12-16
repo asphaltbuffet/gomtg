@@ -105,3 +105,25 @@ func TestHelpersWorkWithABadConfigFile(t *testing.T) {
 		})
 	}
 }
+
+// Scripts read these names, so a rename must be deliberate. The whole library is
+// seen, which makes every chance exactly 1.
+func TestOddsCmd_JSONFieldNames(t *testing.T) {
+	setDefaultConfig(t, "")
+
+	out, _, err := run(t, "odds", "--size", "7", "--copies", "7", "--turn", "0",
+		"--at-least", "7", "--mulligans", "1", "--json")
+
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"size": 7,
+		"copies": 7,
+		"turn": 0,
+		"play": false,
+		"cards_seen": 7,
+		"at_least": 7,
+		"exact_chance": 1,
+		"at_least_chance": 1,
+		"mulligan": {"mulligans": 1, "hands": 2, "chance": 1}
+	}`, out)
+}
