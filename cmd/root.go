@@ -10,6 +10,7 @@ import (
 	"github.com/asphaltbuffet/gomtg/internal/config"
 )
 
+// NewRootCmd builds the gomtg command tree.
 func NewRootCmd() *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "gomtg",

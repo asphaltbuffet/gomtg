@@ -32,16 +32,6 @@ type OutputConfig struct {
 	Quiet         int    `mapstructure:"quiet"          toml:"quiet"`
 }
 
-// IsJSON reports whether JSON output mode is active.
-func (c *Config) IsJSON() bool {
-	return c.Output.DefaultFormat == OutputFormatJSON
-}
-
-// IsQuiet reports whether quiet mode is active.
-func (c *Config) IsQuiet() bool {
-	return c.Output.Quiet > 0
-}
-
 // New creates a Config from the given optional filepath.
 // If filepath is empty, checks GOMTG_CONFIG env var, then default XDG locations.
 func New(fp string) (*Config, error) {
@@ -65,6 +55,16 @@ func GetDefaults() *Config {
 	return cfg
 }
 
+// IsJSON reports whether JSON output mode is active.
+func (c *Config) IsJSON() bool {
+	return c.Output.DefaultFormat == OutputFormatJSON
+}
+
+// IsQuiet reports whether quiet mode is active.
+func (c *Config) IsQuiet() bool {
+	return c.Output.Quiet > 0
+}
+
 // DefaultConfigPath returns the XDG-compliant default config file path.
 func DefaultConfigPath() string {
 	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
@@ -80,7 +80,7 @@ func applyDefaults(cfg *Config) {
 	}
 }
 
-// Ensure Config implements the fmt.Stringer interface for debugging.
+// Ensure Config implements the [fmt.Stringer] interface for debugging.
 var _ fmt.Stringer = (*Config)(nil)
 
 func (c *Config) String() string {
