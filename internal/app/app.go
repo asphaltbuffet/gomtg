@@ -11,3 +11,6 @@ type App struct {
 func New(cfg *config.Config) (*App, error) {
 	return &App{cfg: cfg}, nil
 }
+
+// Config returns the config the App was created with.
+func (a *App) Config() *config.Config { return a.cfg }

@@ -2,11 +2,15 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
+	"strconv"
 
 	"github.com/spf13/cobra"
 
 	"github.com/asphaltbuffet/gomtg/internal/app"
+	"github.com/asphaltbuffet/gomtg/internal/cli"
 	"github.com/asphaltbuffet/gomtg/internal/config"
 )
 
@@ -16,6 +20,9 @@ func NewRootCmd() *cobra.Command {
 		Use:   "gomtg",
 		Short: "A command-line tool for building and analyzing Magic: The Gathering decks.",
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
+			// The flags parsed, so a later error is not about how to call gomtg.
+			cmd.SilenceUsage = true
+
 			configPath, _ := cmd.Flags().GetString("config")
 			noConfig, _ := cmd.Flags().GetBool("no-config")
 
@@ -31,12 +38,9 @@ func NewRootCmd() *cobra.Command {
 				}
 			}
 
-			// Override with flags
-			if quiet, _ := cmd.Flags().GetBool("quiet"); quiet {
-				cfg.Output.Quiet = true
-			}
-			if jsonOut, _ := cmd.Flags().GetBool("json"); jsonOut {
-				cfg.Output.JSON = true
+			cfg.Output, err = outputConfig(cmd)
+			if err != nil {
+				return err
 			}
 
 			cmd.SetContext(context.WithValue(cmd.Context(), config.ConfigKey, cfg))
@@ -44,8 +48,8 @@ func NewRootCmd() *cobra.Command {
 		},
 	}
 
-	rootCmd.PersistentFlags().Bool("quiet", false, "suppress non-essential output")
-	rootCmd.PersistentFlags().BoolP("json", "j", false, "output as JSON")
+	rootCmd.PersistentFlags().Bool("quiet", false, "suppress non-essential output (or set GOMTG_QUIET)")
+	rootCmd.PersistentFlags().BoolP("json", "j", false, "output as JSON (or set GOMTG_JSON)")
 	rootCmd.PersistentFlags().String("config", "", "config file path (default: XDG config dirs)")
 	rootCmd.PersistentFlags().Bool("no-config", false, "skip config file loading")
 
@@ -57,12 +61,43 @@ func Execute(ctx context.Context) error {
 	return NewRootCmd().ExecuteContext(ctx)
 }
 
-// newApp creates a new App for production use.
-func newApp() (*app.App, error) {
-	cfg, ok := config.GetDefaults(), true
-	_ = ok
+// newApp creates an App from the config that PersistentPreRunE stored in ctx.
+func newApp(ctx context.Context) (*app.App, error) {
+	cfg, ok := cli.GetConfig(ctx)
+	if !ok {
+		return nil, errors.New("config not loaded")
+	}
+
 	return app.New(cfg)
 }
 
-// Execute is called by main.
-var _ = Execute // silence unused warning during scaffold
+// outputConfig reads the output mode from flags and environment variables.
+func outputConfig(cmd *cobra.Command) (config.OutputConfig, error) {
+	jsonOut, err := boolSetting(cmd, "json", "GOMTG_JSON")
+	if err != nil {
+		return config.OutputConfig{}, err
+	}
+
+	quiet, err := boolSetting(cmd, "quiet", "GOMTG_QUIET")
+	if err != nil {
+		return config.OutputConfig{}, err
+	}
+
+	return config.OutputConfig{JSON: jsonOut, Quiet: quiet}, nil
+}
+
+// boolSetting returns the flag's value if the user set it, then the environment
+// variable's, then the flag's default.
+func boolSetting(cmd *cobra.Command, flag, env string) (bool, error) {
+	raw := os.Getenv(env)
+	if raw == "" || cmd.Flags().Changed(flag) {
+		return cmd.Flags().GetBool(flag)
+	}
+
+	value, err := strconv.ParseBool(raw)
+	if err != nil {
+		return false, fmt.Errorf("%s must be true or false, got %q", env, raw)
+	}
+
+	return value, nil
+}
