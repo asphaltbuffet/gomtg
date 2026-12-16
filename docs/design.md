@@ -29,11 +29,21 @@ Formats are chosen with `--format`, not with separate commands.
 ## Card data
 
 - Sources: Scryfall bulk files `default_cards` and `oracle_tags`.
-- Store: SQLite through `modernc.org/sqlite` (no CGo), in `$XDG_DATA_HOME/gomtg/`.
+- Store: SQLite through `modernc.org/sqlite` (no CGo), at `$XDG_DATA_HOME/gomtg/cards.db`, or `~/.local/share/gomtg/cards.db` when that is not set, on every platform.
 - The first command that needs card data downloads it, with progress on stderr. After that only `sync` uses the network.
-- `sync` does nothing when the data is current, unless `--force` is given. It builds a new database and swaps it in when complete, so an interrupted download leaves the old one working.
-- Data older than 7 days (configurable) causes a warning on stderr, hidden by `--quiet`.
+- `sync` does nothing while the data is within its age limit, and says so. `--force` updates anyway. Past the limit it asks Scryfall for the date of the latest file, and downloads only if that is newer. It builds a new database and swaps it in when complete, so a failed or interrupted sync leaves the old one working.
+- The age limit is the `max_data_age` setting, in whole days: 7 by default, at least 1. Age counts from the date Scryfall gives the file, not from the download. Data past the limit causes a warning on stderr, hidden by `--quiet`.
+- The database records its schema version. A version that does not match counts as no database, so `sync` rebuilds it without `--force`. There are no migrations, because everything in it can be downloaded again.
 - `odds`, and `lands` with manual numbers, never need card data.
+- Tokens, emblems, art cards, and other entries that are not Cards are left out. Joke and playtest cards are kept, so `check` can call them not legal rather than unrecognized.
+- A Card is found by its full name, its front-face name, or a flavor name printed on one of its Printings. Case, accents, curly apostrophes, and the spacing and number of slashes are ignored. Back-face names do not match, because some are also the names of other Cards. Misspelled names are never guessed at.
+- When Cards share a name, one that is legal, restricted, or banned in some format wins, then the one with the earliest Printing, then the lowest collector number.
+- Stored per Card: name, layout, mana value, color identity, keywords, the mana colors it can produce, legality in the supported formats, and the Game Changer flag. Per face: name, mana cost, type line, rules text, power, and toughness. Per Printing: set, collector number, release date, digital-only, oversized, border color, and prices (USD regular, foil, and etched; EUR regular and foil).
+- `sync` reports a status on stdout: `updated` (new database built), `fresh` (within the age limit, so nothing was checked), or `unchanged` (past the limit, but Scryfall has nothing newer). It also gives the data date, the number of Cards and Printings, and the database path. All three exit 0.
+- Progress is a bar when stderr is a terminal, and otherwise one line at the start and one at the end. `--quiet` hides both.
+- An entry that cannot be read, or has no ID or name, is skipped with one warning for all of them and counted in the result. If more than 1% of entries are skipped, the sync fails and the old database stays, because Scryfall has probably changed its format. Entries left out on purpose, such as tokens, do not count.
+- A sync also fails when the download is cut off or sends nothing for 30 seconds. There is no limit on total time, no automatic retry, and no locking: each sync builds its own temporary file, and the last to finish wins. Temporary files older than a day are deleted by the next sync.
+- Requests use the client name `gomtg/<version>` and contain nothing about the user.
 - Inherited tags are resolved during `sync`, which stores roles and salt categories per card.
 
 ## Deck input
@@ -218,6 +228,6 @@ Tests use a hand-written fake for card lookup. `cardstore` and `scryfall` are te
 | `price` | `--currency`, `--cuts`, `--links` |
 | `sync` | `--force` |
 
-Config file settings: default format, currency, Phyrexian counting, data age warning, power weights, and target profiles.
+Config file settings: default format, currency, Phyrexian counting, `max_data_age`, power weights, and target profiles.
 
 JSON and quiet output are not file settings. They come from `--json` or `GOMTG_JSON`, and `--quiet` or `GOMTG_QUIET`; a flag wins over its variable.
