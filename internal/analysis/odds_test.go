@@ -59,6 +59,13 @@ func TestOdds_WholeLibrarySeen(t *testing.T) {
 	assert.InDelta(t, 1, got.ExactChance, tolerance)
 }
 
+func TestOdds_LargestLibrary(t *testing.T) {
+	got, err := analysis.Odds(analysis.OddsOptions{Size: analysis.MaxLibrarySize, Copies: 1, AtLeast: 1})
+
+	require.NoError(t, err)
+	assert.InDelta(t, 7.0/analysis.MaxLibrarySize, got.AtLeastChance, tolerance)
+}
+
 func TestOdds_ImpossibleInputs(t *testing.T) {
 	tests := map[string]struct {
 		opts analysis.OddsOptions
@@ -66,6 +73,7 @@ func TestOdds_ImpossibleInputs(t *testing.T) {
 	}{
 		"empty library":            {analysis.OddsOptions{}, "library size"},
 		"negative copies":          {analysis.OddsOptions{Size: 60, Copies: -1}, "copies"},
+		"absurd library":           {analysis.OddsOptions{Size: math.MaxInt, Copies: 4}, "at most 1000000"},
 		"more copies than cards":   {analysis.OddsOptions{Size: 60, Copies: 61}, "61 copies"},
 		"negative turn":            {analysis.OddsOptions{Size: 60, Turn: -1}, "turn"},
 		"turn past the library":    {analysis.OddsOptions{Size: 40, Turn: 34}, "41 cards"},

@@ -9,6 +9,10 @@ import (
 // OpeningHand is the number of cards a player draws before the first turn.
 const OpeningHand = 7
 
+// MaxLibrarySize is far above any real Library. Beyond it, rounding in the draw
+// math grows until the chances are wrong.
+const MaxLibrarySize = 1_000_000
+
 // OddsOptions are the plain numbers Odds works from.
 type OddsOptions struct {
 	Size      int  // cards in the Library
@@ -88,6 +92,8 @@ func (o OddsOptions) validate() error {
 	switch {
 	case o.Size < 1:
 		return fmt.Errorf("library size must be at least 1, got %d", o.Size)
+	case o.Size > MaxLibrarySize:
+		return fmt.Errorf("library size must be at most %d, got %d", MaxLibrarySize, o.Size)
 	case o.Copies < 0:
 		return fmt.Errorf("copies cannot be negative, got %d", o.Copies)
 	case o.Copies > o.Size:
