@@ -191,24 +191,19 @@ cmd --> internal/app --> deck ------> parse the decklist
 Existing packages `cli`, `config`, `styles`, `version`, and `apptesting` keep their jobs.
 
 1. Cards are looked up once. `app` combines the decklist and card data into one resolved deck, which every analysis takes.
-2. Analyses are pure functions: a deck and options in, a result out. They do no file, network, or terminal work. `depguard` enforces this.
+2. Analyses are pure functions: a deck and options in, a result out. They do no file, network, or terminal work.
 3. Results are plain typed structs. `--json` encodes the struct; `render` shows the same struct as tables. `analyze --json` nests the objects the single commands return.
 4. Only `scryfall` knows Scryfall's file format.
 
 Tests use a hand-written fake for card lookup. `cardstore` and `scryfall` are tested against a small bulk-data fixture.
 
-### Fix first
-
-- `internal/config/loader.go` passes the config file's full path to viper's `AddConfigPath`, which expects a directory, and ignores the error, so the default config file never loads.
-- `newApp` in `cmd/root.go` always uses default config instead of the loaded one.
-
 ## Odds
 
-- Cards seen by turn T is 7 + T. `--play` (going first in a two-player game) makes it one fewer. Every command counts this way.
+- Cards seen by turn T is 7 + T. `--play` (going first in a two-player game) makes it one fewer from turn 1 on; the opening hand (turn 0) is always 7. Every command counts this way.
 - Odds are computed over the library, so commanders are excluded.
-- Works without a deck (`--size`, `--copies`) or with one (`--card`, `--role`, or `--lands`), plus `--turn` and `--at-least` (default 1).
+- Works without a deck (`--size`, `--hits`) or with one (`--card`, `--role`, or `--lands`), plus `--turn` and `--at-least` (default 1).
 - Reports the chance of exactly that many and of at least that many.
-- `--mulligans N` reports the chance that at least one of the first N + 1 opening hands works. It requires `--turn 0`.
+- `--mulligans N` reports the chance that at least one of the first N + 1 opening hands works. It requires `--turn 0`. Each hand counts as the seven cards drawn, before any are put back, so the chance is too high when more hits are wanted than would be kept.
 
 ## Flags
 
@@ -219,8 +214,10 @@ Tests use a hand-written fake for card lookup. `cardstore` and `scryfall` are te
 | `curve`, `roles` | `--profile` |
 | `mana` | `--count-phyrexian` |
 | `lands` | with a deck: `--play`; without: `--size`, `--avg-mv`, `--ramp`, `--mdfc` |
-| `odds` | `--size`, `--copies`, `--card`, `--role`, `--lands`, `--turn`, `--at-least`, `--play`, `--mulligans` |
+| `odds` | `--size`, `--hits`, `--card`, `--role`, `--lands`, `--turn`, `--at-least`, `--play`, `--mulligans` |
 | `price` | `--currency`, `--cuts`, `--links` |
 | `sync` | `--force` |
 
 Config file settings: default format, currency, Phyrexian counting, data age warning, power weights, and target profiles.
+
+JSON and quiet output are not file settings. They come from `--json` or `GOMTG_JSON`, and `--quiet` or `GOMTG_QUIET`; a flag wins over its variable.

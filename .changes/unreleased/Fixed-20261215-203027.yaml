@@ -1,0 +1,5 @@
+kind: Fixed
+body: Load the default config file and apply its settings
+time: 2026-12-15T20:30:27.258653774-05:00
+custom:
+    Issue: '#5'

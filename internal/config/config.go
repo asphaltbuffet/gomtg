@@ -13,33 +13,22 @@ type configKeyType int
 // ConfigKey is the context key for the Config value.
 const ConfigKey configKeyType = iota
 
-const (
-	// OutputFormatJSON is the JSON output mode value.
-	OutputFormatJSON = "json"
-	// OutputFormatHuman is the human-readable output mode value.
-	OutputFormatHuman = "human"
-)
+// DefaultFormat is the deck format used when none is configured.
+const DefaultFormat = "standard"
 
 // Config holds the complete application configuration.
 type Config struct {
-	Output OutputConfig `mapstructure:"output" toml:"output"`
-	// TODO: add app-specific config sections (e.g. Database, Logging)
+	// Format is the deck format to use when a command is not given one.
+	Format string `mapstructure:"format" toml:"format"`
+
+	// Output is set from flags and environment variables, never from the file.
+	Output OutputConfig `mapstructure:"-" toml:"-"`
 }
 
-// OutputConfig holds output formatting configuration.
+// OutputConfig holds the output mode for one run.
 type OutputConfig struct {
-	DefaultFormat string `mapstructure:"default_format" toml:"default_format"`
-	Quiet         int    `mapstructure:"quiet"          toml:"quiet"`
-}
-
-// IsJSON reports whether JSON output mode is active.
-func (c *Config) IsJSON() bool {
-	return c.Output.DefaultFormat == OutputFormatJSON
-}
-
-// IsQuiet reports whether quiet mode is active.
-func (c *Config) IsQuiet() bool {
-	return c.Output.Quiet > 0
+	JSON  bool
+	Quiet bool
 }
 
 // New creates a Config from the given optional filepath.
@@ -50,19 +39,27 @@ func New(fp string) (*Config, error) {
 
 // NewWithFS creates a Config using the given filesystem (useful for testing).
 func NewWithFS(fs afero.Fs, fp string) (*Config, error) {
-	cfg, err := loadConfig(fs, fp)
-	if err != nil {
-		return nil, err
-	}
-	applyDefaults(cfg)
-	return cfg, nil
+	return loadConfig(fs, fp)
+}
+
+// NewWithoutFile creates a Config from defaults and environment variables only.
+func NewWithoutFile() (*Config, error) {
+	return decode(newViper())
 }
 
 // GetDefaults returns a Config populated with default values.
 func GetDefaults() *Config {
-	cfg := &Config{}
-	applyDefaults(cfg)
-	return cfg
+	return &Config{Format: DefaultFormat}
+}
+
+// IsJSON reports whether JSON output mode is active.
+func (c *Config) IsJSON() bool {
+	return c.Output.JSON
+}
+
+// IsQuiet reports whether quiet mode is active.
+func (c *Config) IsQuiet() bool {
+	return c.Output.Quiet
 }
 
 // DefaultConfigPath returns the XDG-compliant default config file path.
@@ -74,15 +71,9 @@ func DefaultConfigPath() string {
 	return filepath.Join(home, ".config", "gomtg", "gomtg.toml")
 }
 
-func applyDefaults(cfg *Config) {
-	if cfg.Output.DefaultFormat == "" {
-		cfg.Output.DefaultFormat = OutputFormatHuman
-	}
-}
-
-// Ensure Config implements the fmt.Stringer interface for debugging.
+// Ensure Config implements the [fmt.Stringer] interface for debugging.
 var _ fmt.Stringer = (*Config)(nil)
 
 func (c *Config) String() string {
-	return fmt.Sprintf("Config{output:%s quiet:%d}", c.Output.DefaultFormat, c.Output.Quiet)
+	return fmt.Sprintf("Config{format:%s json:%t quiet:%t}", c.Format, c.Output.JSON, c.Output.Quiet)
 }

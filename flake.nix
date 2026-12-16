@@ -33,6 +33,10 @@
           then self.shortRev
           else "dev";
       in {
+        # The one gomod2nix for the dev shell, mise, and CI. Exported here so that it
+        # runs with this flake's Go; `nix run --inputs-from .` would use an older one.
+        packages.gomod2nix = gomod2nix.packages.${system}.default;
+
         packages.default = pkgs.buildGoApplication {
           pname = "gomtg";
           inherit version;
@@ -77,7 +81,7 @@
             gopls
             nixd
             pkgs.nur.repos.goreleaser.goreleaser-pro
-            gomod2nix.packages.${system}.default
+            self.packages.${system}.gomod2nix
             gh
           ];
 
