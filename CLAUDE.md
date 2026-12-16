@@ -30,7 +30,6 @@ Always run `mise run lint` and `mise run test` before committing.
 ## Task Completion Checklist
 
 1. Fix all warnings (`mise run lint`, `mise run test`, compiler)
-2. Run `/audit-docs` after features or fixes
 
 ## Architecture
 
