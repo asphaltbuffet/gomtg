@@ -24,22 +24,37 @@ jobs:
   generate:
     name: Generate
     runs-on: ubuntu-latest
+    outputs:
+      # Empty when nothing was generated, so later jobs know to skip the download.
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v7
 
+      - name: Look for generate directives
+        id: check
+        run: |
+          if grep -rq --include='*.go' '^//go:generate ' .; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up Go
+        if: steps.check.outputs.needed == 'true'
         uses: actions/setup-go@v7
         with:
           go-version-file: 'go.mod'
 
       - name: Set up mise
+        if: steps.check.outputs.needed == 'true'
         uses: jdx/mise-action@v4
 
       - name: Generate code
+        if: steps.check.outputs.needed == 'true'
         run: |
           mise run generate
 
       - name: Upload generated files
+        id: upload
+        if: steps.check.outputs.needed == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: generated
@@ -62,6 +77,7 @@ jobs:
         uses: jdx/mise-action@v4
 
       - name: Download generated files
+        if: needs.generate.outputs.artifact-id != ''
         uses: actions/download-artifact@v8
         with:
           name: generated
@@ -106,6 +122,7 @@ jobs:
         uses: jdx/mise-action@v4
 
       - name: Download generated files
+        if: needs.generate.outputs.artifact-id != ''
         uses: actions/download-artifact@v8
         with:
           name: generated
