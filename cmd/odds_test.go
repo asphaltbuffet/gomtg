@@ -88,3 +88,20 @@ func TestOddsCmd_Errors(t *testing.T) {
 		})
 	}
 }
+
+func TestHelpersWorkWithABadConfigFile(t *testing.T) {
+	for _, args := range [][]string{
+		{"help", "odds"},
+		{"completion", "bash"},
+		{"__complete", "od"},
+	} {
+		t.Run(args[0], func(t *testing.T) {
+			setDefaultConfig(t, "format = \n")
+
+			out, _, err := run(t, args...)
+
+			require.NoError(t, err)
+			assert.NotEmpty(t, out)
+		})
+	}
+}

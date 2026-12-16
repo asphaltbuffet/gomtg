@@ -20,8 +20,13 @@ func NewRootCmd() *cobra.Command {
 		Use:   "gomtg",
 		Short: "A command-line tool for building and analyzing Magic: The Gathering decks.",
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
-			// The flags parsed, so a later error is not about how to call gomtg.
+			// The flags parsed, so a later error needs no usage text. A missing required
+			// flag is also reported later, and its message names the flag.
 			cmd.SilenceUsage = true
+
+			if !usesConfig(cmd) {
+				return nil
+			}
 
 			configPath, _ := cmd.Flags().GetString("config")
 			noConfig, _ := cmd.Flags().GetBool("no-config")
@@ -102,4 +107,17 @@ func boolSetting(cmd *cobra.Command, flag, env string) (bool, error) {
 	}
 
 	return value, nil
+}
+
+// usesConfig reports whether cmd is one of gomtg's own commands. The helpers that
+// cobra adds must keep working when the config file is broken.
+func usesConfig(cmd *cobra.Command) bool {
+	for c := cmd; c != nil; c = c.Parent() {
+		switch c.Name() {
+		case "help", "completion", cobra.ShellCompRequestCmd:
+			return false
+		}
+	}
+
+	return true
 }
