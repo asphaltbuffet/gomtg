@@ -33,10 +33,10 @@ func NewRootCmd() *cobra.Command {
 
 			// Override with flags
 			if quiet, _ := cmd.Flags().GetBool("quiet"); quiet {
-				cfg.Output.Quiet = 1
+				cfg.Output.Quiet = true
 			}
 			if jsonOut, _ := cmd.Flags().GetBool("json"); jsonOut {
-				cfg.Output.DefaultFormat = config.OutputFormatJSON
+				cfg.Output.JSON = true
 			}
 
 			cmd.SetContext(context.WithValue(cmd.Context(), config.ConfigKey, cfg))

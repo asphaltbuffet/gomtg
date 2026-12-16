@@ -1,45 +1,53 @@
 package config
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"strings"
 
 	"github.com/spf13/afero"
 	"github.com/spf13/viper"
 )
 
-func loadConfig(fs afero.Fs, fp string) (*Config, error) {
+func loadConfig(fsys afero.Fs, fp string) (*Config, error) {
 	v := viper.New()
-	v.SetFs(fs)
+	v.SetFs(fsys)
 	v.SetEnvPrefix("GOMTG")
 	v.AutomaticEnv()
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	v.SetConfigType("toml")
+	v.SetDefault("format", DefaultFormat) // also lets GOMTG_FORMAT apply when no file sets it
 
-	var cfg Config
+	path, required := resolvePath(fp)
+	v.SetConfigFile(path)
 
+	if err := v.ReadInConfig(); err != nil {
+		if required || !errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("reading config %q: %w", path, err)
+		}
+	}
+
+	cfg := GetDefaults()
+	if err := v.Unmarshal(cfg); err != nil {
+		return nil, fmt.Errorf("unmarshaling config %q: %w", path, err)
+	}
+
+	return cfg, nil
+}
+
+// resolvePath picks the config file to read: fp, then GOMTG_CONFIG, then the
+// default XDG location. It also reports whether that file must exist, which is
+// true only when the user named it.
+func resolvePath(fp string) (string, bool) {
 	if fp != "" {
-		v.SetConfigFile(fp)
-		if err := v.ReadInConfig(); err != nil {
-			return nil, fmt.Errorf("reading config %q: %w", fp, err)
-		}
-	} else {
-		// Check env var first
-		if envPath := v.GetString("config"); envPath != "" {
-			v.SetConfigFile(envPath)
-			if err := v.ReadInConfig(); err != nil {
-				return nil, fmt.Errorf("reading config from env: %w", err)
-			}
-		} else {
-			v.SetConfigName("gomtg")
-			v.AddConfigPath(DefaultConfigPath())
-			_ = v.ReadInConfig() // missing config file is not an error
-		}
+		return fp, true
 	}
 
-	if err := v.Unmarshal(&cfg); err != nil {
-		return nil, fmt.Errorf("unmarshaling config: %w", err)
+	if envPath := os.Getenv("GOMTG_CONFIG"); envPath != "" {
+		return envPath, true
 	}
 
-	return &cfg, nil
+	return DefaultConfigPath(), false
 }

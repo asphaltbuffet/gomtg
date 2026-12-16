@@ -154,13 +154,7 @@ jj commit -m "fix: make the lint task run"
   - `type OutputConfig struct { JSON, Quiet bool }`, never read from the file
   - `New(fp string) (*Config, error)` and `NewWithFS(fs afero.Fs, fp string) (*Config, error)` keep their signatures, but now load the default file and return an error for an unreadable or invalid one
 
-- [ ] **Step 1: Add testify**
-
-```bash
-go get github.com/stretchr/testify@v1.11.1
-```
-
-- [ ] **Step 2: Write the tests**
+- [ ] **Step 1: Write the tests**
 
 Create `internal/config/config_test.go`:
 
@@ -344,6 +338,18 @@ func TestNewWithFS_MissingNamedFileIsReported(t *testing.T) {
 	})
 }
 ```
+
+- [ ] **Step 2: Add testify**
+
+```bash
+go get github.com/stretchr/testify@v1.11.1
+```
+
+```bash
+go mod tidy
+```
+
+Run these after writing the tests: `go mod tidy` drops a module nothing imports, and the tests will not build until it has run.
 
 - [ ] **Step 3: Run the tests to see them fail**
 
