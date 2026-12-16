@@ -13,12 +13,16 @@ One published version of a **Card**, identified by set and collector number. Pri
 _Avoid_: Version, edition, print
 
 **Deck**:
-The cards a player brings to a game: a main deck, up to two **Commanders** where the format uses them, and an optional **Sideboard**.
+The cards a player brings to a game: a main deck, up to two **Commanders** where the **Format** uses them, and an optional **Sideboard**.
 _Avoid_: List
 
 **Decklist**:
 The text describing a **Deck**, as exported from a deck-building site or game client.
 _Avoid_: Deck (when the text is meant), export
+
+**Format**:
+A named set of rules for building a **Deck**: its size, how many copies of a **Card** it may have, which **Cards** are legal, and whether it has a **Commander**. Examples are Standard, Modern, and the Commander format.
+_Avoid_: Output format (say table or JSON output), game mode
 
 **Commander**:
 One of the one or two **Cards** that lead a **Deck** and start the game outside the **Library**.
@@ -73,7 +77,7 @@ A measure of how much a **Deck** tends to annoy opponents: the sum of points for
 _Avoid_: EDHREC salt, saltiness
 
 **Power Score**:
-A 0-10 measure of how efficiently a **Deck** is built, from its speed, consistency, interaction, and mana. It is comparable only between **Decks** of the same format, and says nothing about combos or synergy.
+A 0-10 measure of how efficiently a **Deck** is built, from its speed, consistency, interaction, and mana. It is comparable only between **Decks** of the same **Format**, and says nothing about combos or synergy.
 _Avoid_: Power level, bracket, win rate
 
 **Fast Mana**:
@@ -85,5 +89,5 @@ A 0-10 measure of how much there is to read and keep track of when playing a **D
 _Avoid_: Difficulty, skill
 
 **Target Profile**:
-A named set of recommended ranges for **Role** counts, **Lands**, and the mana curve, which a **Deck** is compared against. Some are built in for Commander; players define their own for anything else.
+A named set of recommended ranges for **Role** counts, **Lands**, and the mana curve, which a **Deck** is compared against. Some are built in for the Commander format; players define their own for anything else.
 _Avoid_: Archetype, benchmark, template
