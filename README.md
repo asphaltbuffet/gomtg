@@ -32,6 +32,8 @@ Shows the chance of drawing exactly, and at least, one hit by turn 3 from a 60-c
 | `--mulligans N` | also show the chance that one of the first N + 1 opening hands works; needs `--turn 0` |
 | `--json` | print the result as JSON |
 
+Every opening hand counts as 7 cards, before any are put back for a mulligan. The `--mulligans` chance is therefore too high if you want more hits than you would keep, such as 5 hits after 3 mulligans.
+
 ### Configuration
 
 Settings are read from the first of: `--config`, `GOMTG_CONFIG`, and `$XDG_CONFIG_HOME/gomtg/gomtg.toml` (by default `~/.config/gomtg/gomtg.toml`). `--no-config` skips the file.

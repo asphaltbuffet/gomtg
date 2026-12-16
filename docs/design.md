@@ -203,7 +203,7 @@ Tests use a hand-written fake for card lookup. `cardstore` and `scryfall` are te
 - Odds are computed over the library, so commanders are excluded.
 - Works without a deck (`--size`, `--hits`) or with one (`--card`, `--role`, or `--lands`), plus `--turn` and `--at-least` (default 1).
 - Reports the chance of exactly that many and of at least that many.
-- `--mulligans N` reports the chance that at least one of the first N + 1 opening hands works. It requires `--turn 0`.
+- `--mulligans N` reports the chance that at least one of the first N + 1 opening hands works. It requires `--turn 0`. Each hand counts as the seven cards drawn, before any are put back, so the chance is too high when more hits are wanted than would be kept.
 
 ## Flags
 

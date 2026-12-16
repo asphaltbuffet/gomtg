@@ -21,7 +21,11 @@ A hit is any card you want to draw, such as a copy of one card or any land.
 
 Cards seen is 7 plus the turn number. With --play it is one fewer from turn 1
 on, because the player who goes first skips the first draw. Turn 0 is the
-opening hand.`,
+opening hand.
+
+Every opening hand counts as 7 cards, before any are put back for a mulligan. The
+--mulligans chance is therefore too high if you want more hits than you would
+keep, such as 5 hits after 3 mulligans.`,
 		Example: `  gomtg odds --size 60 --hits 4 --turn 3
   gomtg odds --size 99 --hits 37 --turn 0 --at-least 3 --mulligans 1`,
 		Args: cobra.NoArgs,

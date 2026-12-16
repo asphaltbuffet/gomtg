@@ -32,6 +32,10 @@ _Avoid_: Draw pile, deck (when odds are meant)
 A card in the **Library** that counts as what the player wants to draw, such as any copy of one **Card** or any **Land**.
 _Avoid_: Copy (unless every card wanted is the same **Card**), out, success
 
+**Opening Hand**:
+The seven cards a player draws before turn 1, counted before any are put back for a mulligan.
+_Avoid_: Starting hand, kept hand (what is left after cards are put back)
+
 **Sideboard**:
 Cards listed outside the main deck. They count toward legality and nothing else.
 _Avoid_: Maybeboard (cards under consideration, which are not part of the **Deck**)
