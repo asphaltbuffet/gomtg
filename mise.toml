@@ -1,7 +1,6 @@
 [tools]
 changie = "latest"
 "aqua:gotestyourself/gotestsum" = "latest"
-"go:github.com/nix-community/gomod2nix" = "latest"
 "go:golang.org/x/tools/cmd/goimports" = "latest"
 "go:golang.org/x/tools/cmd/stringer" = "latest"
 golangci-lint = "latest"
@@ -90,7 +89,8 @@ description = "Update gomod2nix.toml dependency lockfile"
 hide = true
 sources = ["go.sum"]
 outputs = ["gomod2nix.toml"]
-run = "gomod2nix generate"
+# The only version is the one in flake.lock, so that this and the Nix build agree.
+run = "nix run --inputs-from . gomod2nix -- generate"
 
 [tasks.snapshot]
 description = "goreleaser build snapshot"

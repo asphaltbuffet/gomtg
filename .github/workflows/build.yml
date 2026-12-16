@@ -82,6 +82,9 @@ jobs:
         with:
           name: generated
 
+      - name: Set up Nix
+        uses: cachix/install-nix-action@v32
+
       - name: Mod tidy
         run: mise run mod-tidy
 
@@ -126,9 +129,6 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: generated
-
-      - name: Mod tidy
-        run: mise run mod-tidy
 
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
