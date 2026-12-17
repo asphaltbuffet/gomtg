@@ -79,6 +79,41 @@ $ gomtg odds --size 99 --hits 37 --turn 0 --at-least 3 --mulligans 1 --json
 | `mulligan.hands` | number | opening hands looked at: `mulligans` + 1 |
 | `mulligan.chance` | number, 0 to 1 | chance that at least one of those hands has `at_least` hits or more |
 
+## `gomtg curve`
+
+Shows how many spells a deck has at each mana value.
+
+```
+gomtg curve [file]
+```
+
+| Argument | Meaning |
+|---|---|
+| `file` | A plain-text decklist from Moxfield, Archidekt, Arena, or MTGO. Use `-`, or leave it out when a decklist is piped in, to read stdin. With no file and a terminal on stdin, the command fails instead of waiting. |
+
+`curve` has no flags of its own. Besides the [global flags](#global-flags):
+
+- Main-deck cards and Commanders are counted. A Commander comes from a `Commander` header in the decklist. Lands (a front face with the Land type), the Sideboard, and Maybeboard cards are not. A Land MDFC counts as a spell.
+- A card's mana value is the one Scryfall gives the whole card, rounded down. Everything from 7 up is in the last bucket.
+- Card data is downloaded first if there is none. Data older than `max_data_age` days only causes a warning on stderr; run `gomtg sync` to update it. `--quiet` hides warnings and progress.
+- Names that no Card has are left out of every count, listed in a warning, and returned in `unrecognized`. Lines that cannot be read are skipped with a warning. Neither changes the exit code.
+
+### JSON result
+
+| Field | Type | Meaning |
+|---|---|---|
+| `curve` | array | Eight entries for mana values 0 to 7, the last meaning 7 or more |
+| `curve[].mana_value` | number | The mana value of the bucket |
+| `curve[].count` | number | Copies of spells in the bucket |
+| `curve[].percent` | number | Share of all spells, 0 to 100, unrounded |
+| `spells` | number | Copies of spells counted |
+| `average_mana_value` | number or `null` | Average over the spells, `null` when there are none |
+| `lands` | number | Copies of Lands |
+| `commanders` | array of strings | Names of the Commanders found |
+| `resolved` | number | Copies whose Card was found |
+| `total` | number | Copies in the main deck and Commanders |
+| `unrecognized` | array | `{name, count}` for each name no Card has |
+
 ## `gomtg sync`
 
 Downloads card data from Scryfall and builds the local card database.

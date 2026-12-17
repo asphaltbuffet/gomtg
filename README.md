@@ -18,12 +18,13 @@
 
 ## Description
 
-gomtg answers questions about a Magic deck from the terminal. Two commands exist today:
+gomtg answers questions about a Magic deck from the terminal. Three commands exist today:
 
+- `curve` reads a decklist and shows its mana curve: spells at each mana value, the average, and the Land count. It downloads card data the first time.
 - `odds` works out the chance of drawing the cards you want by a given turn. It answers questions such as "do I see one of my 4 copies by turn 3?" or "how often do 37 lands give me at least 3 in my opening hand?" It needs only numbers: no decklist, card data or network connection.
-- `sync` downloads card data from [Scryfall](https://scryfall.com) into a local database, for the commands that will read decklists.
+- `sync` downloads card data from [Scryfall](https://scryfall.com) into a local database, for the commands that read decklists.
 
-The commands that read a decklist (legality, mana curve, land count, price and more) are planned in [docs/design.md](docs/design.md).
+The other commands that read a decklist (legality, land count, price and more) are planned in [docs/design.md](docs/design.md).
 
 ## Quick start
 
@@ -75,7 +76,8 @@ Each command reads its flags and calls the `app` layer, which runs a pure analys
 cmd/                 commands and flags
 internal/
   app/               connects commands to analyses and card data
-  analysis/          odds math: pure functions
+  analysis/          odds and curve math: pure functions
+  deck/              decklist parsing, and the deck after lookup
   card/              Card and Printing types
   cardstore/         the local card database
   scryfall/          downloads and reads Scryfall's data

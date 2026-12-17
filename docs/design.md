@@ -52,12 +52,23 @@ Formats are chosen with `--format`, not with separate commands.
 - Accepts plain-text exports from Moxfield, Archidekt, Arena, and MTGO.
 - The commander is the first match of: `--commander` (repeatable for a pair); a `Commander` section header; line 1 if it can be a commander, plus line 2 if the two can be paired, with a note on stderr. If none is found, `check` fails and other commands warn and treat every card as library.
 
+- Sections: a `Commander`, `Deck`, `Sideboard`, or `Maybeboard` header (case ignored, trailing colon optional) sets the section. A `SB:` prefix puts one line in the sideboard. In a file with no headers at all, the first blank line after main-deck cards starts the sideboard. Maybeboard cards, and cards under any other header that ends in a colon, are dropped.
+- A card line is `[quantity[x]] name [(SET) [collector number]] [*F*|*E*|#foil|(foil)]`. No quantity means 1. Set, collector number, and foil mark are read and kept, but only `price` uses them. Comment lines start with `//` or `#`.
+- A line with a quantity below 1 or no name is skipped, with one warning that lists the line numbers. A file with no cards fails.
+
 ## Lands and mana
 
 - Fetch lands count as a source of every color they can find in the deck. Color sources are counted from lands only.
 - Hybrid pips are split evenly between those of their colors the deck's lands can produce.
 - Phyrexian pips are ignored by default; a flag counts them.
 - Land MDFCs stay in the curve as spells. Each lowers the recommended land count by 0.5.
+
+## Curve
+
+- Counts spells at mana values 0 to 7, where 7 means 7 or more. A Card's stored mana value, rounded down, picks the bucket, for every layout, so a split card reads as the sum of its halves.
+- Counts Commanders, because they are cast every game, and Land MDFCs. Leaves out Lands (front face has the Land type), the Sideboard, and names no Card has.
+- Reports each bucket's share of the spells, the average mana value, the Land count, and how many cards were found out of the total.
+- Names no Card has are listed in a warning on stderr and in `unrecognized` in the JSON. The exit code stays 0.
 
 ## Roles
 

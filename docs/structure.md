@@ -5,18 +5,24 @@
 ├── main.go                  entry point: runs the root command, sets the exit code
 ├── cmd/
 │   ├── root.go              global flags, config loading, output mode
+│   ├── curve.go             the curve command
 │   ├── odds.go              the odds command
 │   └── sync.go              the sync command
 ├── internal/
 │   ├── analysis/
+│   │   ├── curve.go         the mana curve and its result
 │   │   ├── draw.go          chance of drawing n hits
 │   │   └── odds.go          odds options, checks and result
 │   ├── app/
 │   │   ├── app.go           App: connects commands to analyses and card data
+│   │   ├── cards.go         opens the card database for deck commands
+│   │   ├── curve.go         looks up a decklist and counts its curve
+│   │   ├── resolve.go       CardLookup, and Resolve: one lookup per name
 │   │   ├── mocks/           the mock of CardSource (generated, not committed)
 │   │   └── sync.go          decides whether to download, and rebuilds the database
 │   ├── apptesting/
 │   │   ├── apptesting.go    OpenApp, a test helper that builds a real App
+│   │   ├── lookup.go        FakeLookup, a hand-written card lookup
 │   │   ├── database.go      damages a card database, to test repairs
 │   │   ├── fixture.go       a small bulk file, and helpers to change it
 │   │   └── testdata/        a small bulk file with real entries
@@ -29,7 +35,11 @@
 │   │   ├── store.go         opens the database and looks Cards up
 │   │   ├── schema.sql       the tables
 │   │   └── finish.sql       indexes, and the rule for shared names
+│   ├── deck/
+│   │   ├── deck.go          parses a decklist into entries and sections
+│   │   └── resolved.go      the deck after its Cards are looked up
 │   ├── cli/
+│   │   ├── input.go         opens a file or stdin
 │   │   ├── flags.go         gets the config from the context
 │   │   ├── output.go        OutputWriter: table or JSON
 │   │   └── progress.go      download progress: a bar or plain lines

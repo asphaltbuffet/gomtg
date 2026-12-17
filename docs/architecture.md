@@ -32,8 +32,9 @@ internal/app ──► internal/scryfall     download and read Scryfall's file
 | Package | Responsibility |
 |---|---|
 | `cmd` | One file per command. Reads flags, calls `app`, hands the result to the output writer. |
-| `internal/app` | The layer between commands and the rest. `App` holds the config and the source of card data, and runs the sync. |
+| `internal/app` | The layer between commands and the rest. `App` holds the config and the source of card data, and runs the sync. It also looks Cards up and counts the curve for deck commands. |
 | `internal/analysis` | Pure functions: options in, a result struct or an error out. |
+| `internal/deck` | Parses a decklist, and holds the deck after its Cards are looked up. |
 | `internal/card` | The Card and Printing types, and the form of a name used for lookups. |
 | `internal/scryfall` | Downloads Scryfall's bulk file and turns each line into a Card and a Printing. The only package that knows the file format. |
 | `internal/cardstore` | Writes the SQLite card database, and looks Cards up in it. |
@@ -50,6 +51,16 @@ internal/app ──► internal/scryfall     download and read Scryfall's file
 4. `analysis.Odds` checks the numbers, works out how many cards have been seen, and returns an `OddsResult`.
 5. `OutputWriter.Result` encodes that struct as JSON, or calls `render.Odds` to draw it.
 6. An error from any step goes back to `main`, which exits with code 1. Cobra prints the message to stderr.
+
+## What happens when `curve` runs
+
+1. The root command loads the config, as for `odds`.
+2. `cli.OpenInput` opens the file or stdin. With no path and a terminal on stdin it fails instead of waiting.
+3. `deck.Parse` splits the text into entries and sections. Lines it cannot read are returned, and `curve` warns about them.
+4. `App.OpenCards` opens the card database. If none can be used, it runs a forced `Sync` first, with progress on stderr. Data past `max_data_age` is flagged, not updated.
+5. `app.Resolve` looks up each distinct name once and returns a `deck.Resolved`, with commanders, main deck, and sideboard apart. A name no Card has leaves a nil Card.
+6. `analysis.Curve` counts the spells and returns a `CurveResult`.
+7. `OutputWriter.Result` encodes the struct, or calls `render.Curve`.
 
 ## What happens when `sync` runs
 
