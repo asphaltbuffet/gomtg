@@ -47,7 +47,8 @@
               ./go.mod
               ./go.sum
               ./gomod2nix.toml
-              (lib.fileset.fileFilter (file: lib.hasSuffix ".go" file.name) ./.)
+              # The .sql files are embedded in the binary.
+              (lib.fileset.fileFilter (file: lib.hasSuffix ".go" file.name || lib.hasSuffix ".sql" file.name) ./.)
             ];
           };
 
