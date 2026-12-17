@@ -8,13 +8,13 @@ import (
 )
 
 // OpenApp creates an App instance suitable for use in tests.
-// It uses default config; extend as needed when the App gains real dependencies.
+// It uses the default config and cannot download anything; extend as needed when the App gains real dependencies.
 func OpenApp(t *testing.T) *app.App {
 	t.Helper()
 
 	cfg := config.GetDefaults()
 
-	a, err := app.New(cfg)
+	a, err := app.New(cfg, nil)
 	if err != nil {
 		t.Fatalf("apptesting.OpenApp: %v", err)
 	}

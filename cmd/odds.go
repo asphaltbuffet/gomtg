@@ -10,7 +10,7 @@ import (
 	"github.com/asphaltbuffet/gomtg/internal/render"
 )
 
-func newOddsCmd() *cobra.Command {
+func newOddsCmd(open openApp) *cobra.Command {
 	var opts analysis.OddsOptions
 
 	cmd := &cobra.Command{
@@ -30,7 +30,7 @@ keep, such as 5 hits after 3 mulligans.`,
   gomtg odds --size 99 --hits 37 --turn 0 --at-least 3 --mulligans 1`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			a, err := newApp(cmd.Context())
+			a, err := open(cmd.Context())
 			if err != nil {
 				return err
 			}
