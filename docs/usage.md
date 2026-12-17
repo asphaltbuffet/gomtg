@@ -157,7 +157,7 @@ format = "commander" # default deck format; "standard" if not set
 max_data_age = 14    # days before card data counts as old; 7 if not set, at least 1
 ```
 
-`GOMTG_FORMAT` and `GOMTG_MAX_DATA_AGE` override the file. `--format` overrides both. An unknown format name in the file or the variable is an error that lists the valid names. `curve` is the only command that reads the format so far.
+`GOMTG_FORMAT` and `GOMTG_MAX_DATA_AGE` override the file. `--format` overrides both. An unknown format name in the file or the variable is an error, listing the valid names, only when `curve` reads it. `curve` is the only command that reads the format so far.
 
 ### Output mode
 

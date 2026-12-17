@@ -242,24 +242,14 @@ func TestDatabasePath(t *testing.T) {
 	assert.Equal(t, filepath.Join("/home/someone", ".local", "share", "gomtg", "cards.db"), path)
 }
 
-func TestNewWithFS_UnknownFormatIsReported(t *testing.T) {
+func TestNewWithFS_UnknownFormatDoesNotFailLoading(t *testing.T) {
 	fsys := afero.NewMemMapFs()
 	writeFile(t, fsys, isolateEnv(t), "format = \"modren\"\n")
 
-	_, err := config.NewWithFS(fsys, "")
-
-	require.ErrorIs(t, err, format.ErrUnknown)
-	require.ErrorContains(t, err, "modren")
-}
-
-func TestNewWithFS_FormatIsNormalized(t *testing.T) {
-	fsys := afero.NewMemMapFs()
-	writeFile(t, fsys, isolateEnv(t), "format = \"Commander\"\n")
-
 	cfg, err := config.NewWithFS(fsys, "")
 
-	require.NoError(t, err)
-	assert.Equal(t, "commander", cfg.Format)
+	require.NoError(t, err, "commands that never read a deck must still run")
+	assert.Equal(t, "modren", cfg.Format)
 }
 
 func TestDefaultFormat_MatchesTheTable(t *testing.T) {

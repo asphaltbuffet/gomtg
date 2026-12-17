@@ -164,3 +164,10 @@ func TestApp_OpenDeck_ExplicitFormatSilencesTheHint(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, d.Messages.Notes)
 }
+
+func TestApp_Format_UnknownConfigValueIsAnError(t *testing.T) {
+	_, err := appWithFormat(t, "modren").Format(app.DeckOptions{})
+
+	require.ErrorIs(t, err, format.ErrUnknown)
+	require.ErrorContains(t, err, "modren")
+}

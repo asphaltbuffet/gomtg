@@ -62,7 +62,7 @@ type CommanderOptions struct {
 
 // CommanderResult is a Deck with its Commanders found.
 type CommanderResult struct {
-	Deck        *deck.Resolved // a new Deck; the one passed in is not changed
+	Deck        *deck.Resolved // never modified in place, but may share its slots with the one passed in
 	Source      Source
 	Hint        Hint
 	FlagIgnored bool // --commander was given for a Format without a Commander
@@ -161,7 +161,7 @@ func take(list *[]deck.Slot, name string) (deck.Slot, bool) {
 	key := card.NameKey(name)
 
 	i := slices.IndexFunc(*list, func(s deck.Slot) bool {
-		return card.NameKey(s.Entry.Name) == key || (s.Card != nil && card.NameKey(s.Card.Name) == key)
+		return card.NameKey(s.Entry.Name) == key || namesCard(s.Card, key)
 	})
 	if i < 0 {
 		return deck.Slot{}, false
@@ -279,4 +279,18 @@ func copies(ss []deck.Slot) int {
 	}
 
 	return n
+}
+
+// namesCard reports whether key is the name key of c or of its front face, so that
+// "Front" finds the double-faced card "Front // Back".
+func namesCard(c *card.Card, key string) bool {
+	if c == nil {
+		return false
+	}
+
+	if card.NameKey(c.Name) == key {
+		return true
+	}
+
+	return len(c.Faces) > 0 && card.NameKey(c.Faces[0].Name) == key
 }

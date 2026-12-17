@@ -272,3 +272,13 @@ func TestFindCommanders_Hints(t *testing.T) {
 		})
 	}
 }
+
+func TestFindCommanders_FlagNamesTheFrontFaceOfADoubleFacedCard(t *testing.T) {
+	esika := mk("Esika, God of the Tree // The Prismatic Bridge", "Legendary Creature — God", "")
+	esika.Faces[0].Name = "Esika, God of the Tree"
+	d := &deck.Resolved{Main: []deck.Slot{mainSlot(1, solRing), mainSlot(2, esika)}}
+
+	res := find(t, d, format.Commander, "Esika, God of the Tree")
+
+	assert.Equal(t, []string{esika.Name}, names(res.Deck.Commanders))
+}
