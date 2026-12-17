@@ -108,6 +108,9 @@ Cards found: 11 of 12
 Export the deck as text from Moxfield, Archidekt, Arena, or MTGO, and give `curve` the file, or pipe it in (`pbpaste | gomtg curve`). The first run downloads card data, about 600 MiB, with progress on stderr.
 
 - Commanders are counted, because you cast them every game. Lands and the sideboard are not.
+- In a format with a Commander (`commander`, `brawl`, `standardbrawl`), `--format commander` makes `curve` look for it. The Commander is the first of: the cards named with `--commander` (give it twice for a Pair, and quote names with commas), the cards under a `Commander` header, or line 1 of the decklist if that card can be a Commander, plus line 2 if the two can be paired. An assumed Commander is named in a note on stderr. If none is found, a warning says every card is counted as part of the Library.
+- `--commander` fails when the name is not in the decklist, is not a card, or cannot lead the deck, and it is ignored with a warning in a format without a Commander.
+- A note on stderr suggests `--format` when the deck clearly does not fit the format. It never appears when `--format` is given, and `--quiet` hides it.
 - "Cards found: 11 of 12" appears when a name is not recognized. A warning on stderr names it, for example a misspelling. `gomtg` never guesses at names, so fix the name in the decklist.
 - Split cards use Scryfall's mana value for the whole card, so Fire // Ice counts as 4, not 2.
 
@@ -154,7 +157,7 @@ format = "commander" # default deck format; "standard" if not set
 max_data_age = 14    # days before card data counts as old; 7 if not set, at least 1
 ```
 
-`GOMTG_FORMAT` and `GOMTG_MAX_DATA_AGE` override the file. No command uses the format yet.
+`GOMTG_FORMAT` and `GOMTG_MAX_DATA_AGE` override the file. `--format` overrides both. An unknown format name in the file or the variable is an error that lists the valid names. `curve` is the only command that reads the format so far.
 
 ### Output mode
 

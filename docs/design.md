@@ -50,7 +50,7 @@ Formats are chosen with `--format`, not with separate commands.
 
 - A file path, or stdin when the path is `-` or omitted with piped input. Deck URLs are not supported.
 - Accepts plain-text exports from Moxfield, Archidekt, Arena, and MTGO.
-- The commander is the first match of: `--commander` (repeatable for a pair); a `Commander` section header; line 1 if it can be a commander, plus line 2 if the two can be paired, with a note on stderr. If none is found, `check` fails and other commands warn and treat every card as library.
+- The commander is the first match of: `--commander` (repeatable for a pair); a `Commander` section header; line 1 if it can be a commander, plus line 2 if the two can be paired, with a note on stderr naming them. Only lines 1 and 2 are tried. `--commander` names a card that is in the decklist, takes one copy out of the main deck (or the sideboard if it is only there), and fails if the name is missing, is not a card, or cannot lead the deck. It is ignored, with a warning, in a format without a commander. If none is found, `check` fails and other commands warn and treat every card as library.
 
 - Sections: a `Commander`, `Deck`, `Sideboard`, or `Maybeboard` header (case ignored, trailing colon optional) sets the section. A `SB:` prefix puts one line in the sideboard. In a file with no headers at all, the first blank line after main-deck cards starts the sideboard. Maybeboard cards, and cards under any other header that ends in a colon, are dropped. A warning on stderr says how many cards each dropped header hid, and how many cards a blank line moved to the sideboard.
 - A card line is `[quantity[x]] name [(SET) [collector number]] [*F*|*E*|#foil|(foil)]`. No quantity means 1. Set, collector number, and foil mark are read and kept, but only `price` uses them. Comment lines start with `//` or `#`.
@@ -144,6 +144,8 @@ For scale, the median non-land card has 20 words and the wordiest 10% have 42 or
 ## Formats and legality
 
 Formats are entries in one table. `--format` wins, then the config file, then `standard`. The format is never guessed from deck size; a note on stderr suggests `--format` when the deck clearly does not fit. `bracket` always uses Commander rules.
+
+The note appears at most once, never when `--format` was given, and only in three cases: a deck of 98 to 101 cards with a commander in a format without one; a deck with no commander and repeated non-basic cards in a format with one; a 60-card deck with a commander in `commander` or `brawl`.
 
 | Format | Deck size | Copies | Commander | Sideboard |
 |---|---|---|---|---|

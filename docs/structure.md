@@ -11,12 +11,15 @@
 ├── internal/
 │   ├── analysis/
 │   │   ├── curve.go         the mana curve and its result
+│   │   ├── commander.go     finds the Commanders and the Library of a deck
 │   │   ├── draw.go          chance of drawing n hits
+│   │   ├── eligibility.go   who can be a Commander, and who can be a Pair
 │   │   └── odds.go          odds options, checks and result
 │   ├── app/
 │   │   ├── app.go           App: connects commands to analyses and card data
 │   │   ├── cards.go         opens the card database for deck commands
 │   │   ├── curve.go         looks up a decklist and counts its curve
+│   │   ├── deck.go          picks the format, opens a deck, words the stderr notes
 │   │   ├── resolve.go       CardLookup, and Resolve: one lookup per name
 │   │   ├── mocks/           the mock of CardSource (generated, not committed)
 │   │   └── sync.go          decides whether to download, and rebuilds the database
@@ -37,8 +40,9 @@
 │   │   └── finish.sql       indexes, and the rule for shared names
 │   ├── deck/
 │   │   ├── deck.go          parses a decklist into entries and sections
-│   │   └── resolved.go      the deck after its Cards are looked up
+│   │   └── resolved.go      the deck after its Cards are looked up, and its Library
 │   ├── cli/
+│   │   ├── deckflags.go     --format and --commander, shared by deck commands
 │   │   ├── input.go         opens a file or stdin
 │   │   ├── flags.go         gets the config from the context
 │   │   ├── output.go        OutputWriter: table or JSON
@@ -46,6 +50,8 @@
 │   ├── config/
 │   │   ├── config.go        Config type, defaults, default paths
 │   │   └── loader.go        finds, reads and decodes the file
+│   ├── format/
+│   │   └── format.go        the Format enum, its rules table, and Parse
 │   ├── render/              results as text and tables
 │   ├── scryfall/
 │   │   ├── client.go        finds and downloads the bulk file
