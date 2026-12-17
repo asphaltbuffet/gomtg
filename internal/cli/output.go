@@ -51,6 +51,14 @@ func (w *OutputWriter) Error(msg string) {
 	fmt.Fprintln(w.err, msg)
 }
 
+// Warn prints a warning to stderr (suppressed in quiet mode).
+func (w *OutputWriter) Warn(msg string) {
+	if w.quietMode {
+		return
+	}
+	fmt.Fprintln(w.err, "Warning: "+msg)
+}
+
 // JSON encodes v as JSON to stdout.
 func (w *OutputWriter) JSON(v any) error {
 	enc := json.NewEncoder(w.out)

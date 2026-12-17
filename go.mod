@@ -5,10 +5,12 @@ go 1.27.4
 require (
 	charm.land/lipgloss/v2 v2.1.1
 	github.com/goccy/go-json v0.12.0
+	github.com/schollz/progressbar/v3 v3.19.1
 	github.com/spf13/afero v1.16.1
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.21.0
 	github.com/stretchr/testify v1.11.1
+	golang.org/x/term v0.49.0
 	golang.org/x/text v0.45.0
 	modernc.org/sqlite v1.64.0
 )
@@ -31,6 +33,7 @@ require (
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mattn/go-runewidth v0.0.24 // indirect
+	github.com/mitchellh/colorstring v0.0.0-20190213212951-d06e56a500db // indirect
 	github.com/muesli/cancelreader v0.2.2 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
