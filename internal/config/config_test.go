@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/asphaltbuffet/gomtg/internal/config"
+	"github.com/asphaltbuffet/gomtg/internal/format"
 )
 
 const (
@@ -239,4 +240,28 @@ func TestDatabasePath(t *testing.T) {
 	path, err = config.DatabasePath()
 	require.NoError(t, err)
 	assert.Equal(t, filepath.Join("/home/someone", ".local", "share", "gomtg", "cards.db"), path)
+}
+
+func TestNewWithFS_UnknownFormatIsReported(t *testing.T) {
+	fsys := afero.NewMemMapFs()
+	writeFile(t, fsys, isolateEnv(t), "format = \"modren\"\n")
+
+	_, err := config.NewWithFS(fsys, "")
+
+	require.ErrorIs(t, err, format.ErrUnknown)
+	require.ErrorContains(t, err, "modren")
+}
+
+func TestNewWithFS_FormatIsNormalized(t *testing.T) {
+	fsys := afero.NewMemMapFs()
+	writeFile(t, fsys, isolateEnv(t), "format = \"Commander\"\n")
+
+	cfg, err := config.NewWithFS(fsys, "")
+
+	require.NoError(t, err)
+	assert.Equal(t, "commander", cfg.Format)
+}
+
+func TestDefaultFormat_MatchesTheTable(t *testing.T) {
+	assert.Equal(t, config.DefaultFormat, format.Default.String())
 }
