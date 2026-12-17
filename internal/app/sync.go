@@ -87,8 +87,7 @@ func (a *App) Sync(ctx context.Context, opts SyncOptions) (*SyncResult, error) {
 		}
 	}
 
-	// Compared as days, because a huge limit does not fit in a Duration.
-	if old != nil && time.Since(old.DataDate).Hours()/day.Hours() <= float64(a.cfg.MaxDataAge) {
+	if old != nil && !a.isStale(old.DataDate) {
 		return newSyncResult(SyncFresh, *old, path), nil
 	}
 
@@ -237,4 +236,10 @@ func newSyncResult(status SyncStatus, info cardstore.Info, path string) *SyncRes
 		Skipped:   info.Skipped,
 		Path:      path,
 	}
+}
+
+// isStale reports whether data from date is older than the max_data_age setting.
+// It compares days, because a huge limit does not fit in a Duration.
+func (a *App) isStale(date time.Time) bool {
+	return time.Since(date).Hours()/day.Hours() > float64(a.cfg.MaxDataAge)
 }
