@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/asphaltbuffet/gomtg/internal/card"
 )
@@ -116,6 +117,11 @@ func (e *entry) convert() (*Entry, error) {
 		return nil, errors.New("no set or collector number")
 	}
 
+	released, err := time.Parse(time.DateOnly, e.Released)
+	if err != nil {
+		return nil, fmt.Errorf("release date %q is not a date", e.Released)
+	}
+
 	legalities, err := e.legalities()
 	if err != nil {
 		return nil, err
@@ -153,8 +159,8 @@ func (e *entry) convert() (*Entry, error) {
 		CardID:          main.OracleID,
 		Set:             e.Set,
 		CollectorNumber: e.CollectorNumber,
-		Released:        e.Released,
-		BorderColor:     e.BorderColor,
+		Released:        released,
+		BorderColor:     card.ParseBorderColor(e.BorderColor),
 		DigitalOnly:     e.Digital,
 		Oversized:       e.Oversized,
 		Prices:          prices,
@@ -170,12 +176,12 @@ func (e *entry) legalities() (map[string]card.Legality, error) {
 	out := make(map[string]card.Legality)
 
 	for _, format := range card.Formats() {
-		switch status := e.Legalities[format]; status {
-		case "not_legal":
-		case "legal", "banned", "restricted":
-			out[format] = card.Legality(status)
-		default:
-			return nil, fmt.Errorf("unknown legality %q in %s", status, format)
+		status, err := card.ParseLegality(e.Legalities[format])
+		if err != nil {
+			return nil, fmt.Errorf("%w in %s", err, format)
+		}
+		if status != card.NotLegal {
+			out[format] = status
 		}
 	}
 

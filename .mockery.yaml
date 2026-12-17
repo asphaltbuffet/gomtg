@@ -6,7 +6,7 @@ template: testify
 template-data:
   unroll-variadic: true
 packages:
-  # Add external interfaces to mock here. Example:
-  # github.com/asphaltbuffet/gomtg/internal/logging:
-  #   interfaces:
-  #     Logger: {}
+  # Interfaces to external systems only. See "Fakes vs. mocks" in CLAUDE.md.
+  github.com/asphaltbuffet/gomtg/internal/app:
+    interfaces:
+      CardSource: {}

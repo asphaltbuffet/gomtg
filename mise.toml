@@ -4,6 +4,7 @@ changie = "latest"
 "go:golang.org/x/tools/cmd/goimports" = "latest"
 "go:golang.org/x/tools/cmd/stringer" = "latest"
 golangci-lint = "latest"
+mockery = "3"
 
 [tasks.build]
 description = "go build"
@@ -47,8 +48,8 @@ fi
 [tasks.generate]
 description = "auto generate artifacts"
 alias = "gen"
-sources = ["./**/*.go"]
-run = "go generate ./..."
+sources = ["./**/*.go", ".mockery.yaml"]
+run = ["go generate ./...", "mockery"]
 
 [tasks.lint]
 description = "lint project files"

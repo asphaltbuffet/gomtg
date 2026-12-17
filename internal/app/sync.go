@@ -25,15 +25,22 @@ const (
 	percent = 100
 )
 
-// SyncStatus says what a sync did.
-type SyncStatus string
+//go:generate stringer -type=SyncStatus -linecomment
 
-// The possible outcomes of a sync.
+// SyncStatus says what a sync did. Its text is part of the JSON output.
+type SyncStatus int
+
+// The possible outcomes of a sync: a new database was built, the data is within its
+// age limit, or it is past the limit but there is none newer.
 const (
-	SyncUpdated   SyncStatus = "updated"   // a new database was built
-	SyncFresh     SyncStatus = "fresh"     // the data is within its age limit
-	SyncUnchanged SyncStatus = "unchanged" // the data is past the limit, but there is none newer
+	SyncUpdated   SyncStatus = iota + 1 // updated
+	SyncFresh                           // fresh
+	SyncUnchanged                       // unchanged
 )
+
+// MarshalText implements [encoding.TextMarshaler], so that JSON shows the text and
+// not the number.
+func (s SyncStatus) MarshalText() ([]byte, error) { return []byte(s.String()), nil }
 
 // Progress follows a download. It is told about the data by writing to it.
 type Progress interface {
@@ -85,7 +92,7 @@ func (a *App) Sync(ctx context.Context, opts SyncOptions) (*SyncResult, error) {
 		return newSyncResult(SyncFresh, *old, path), nil
 	}
 
-	latest, err := a.scryfall.DefaultCards(ctx)
+	latest, err := a.source.DefaultCards(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("checking for new card data: %w", err)
 	}
@@ -121,7 +128,7 @@ func (a *App) rebuild(
 	}
 	defer b.Discard()
 
-	body, err := a.scryfall.Download(ctx, file)
+	body, err := a.source.Download(ctx, file)
 	if err != nil {
 		return cardstore.Info{}, nil, err
 	}

@@ -59,7 +59,7 @@ If you use direnv, `direnv allow` does this whenever you enter the directory.
 
 Without Nix, install Go 1.27.4 and [mise](https://mise.jdx.dev/) yourself.
 
-Either way, mise then installs gotestsum, golangci-lint, changie, goimports and stringer:
+Either way, mise then installs gotestsum, golangci-lint, changie, goimports, stringer and mockery:
 
 ```bash
 mise install
@@ -88,7 +88,7 @@ mise run test
 | `mise run lint` | runs golangci-lint | |
 | `mise run lint-fix` | the same, fixing what it can | |
 | `mise run cover` | writes `bin/coverage.html` | |
-| `mise run generate` | runs `go generate` | |
+| `mise run generate` | runs `go generate` (stringer) and mockery | |
 | `mise run mod-tidy` | updates `go.mod`, `go.sum` and `gomod2nix.toml` | Nix |
 | `mise run snapshot` | builds a local snapshot with GoReleaser | Nix, GoReleaser Pro |
 | `mise run dev` | generate, lint, test and snapshot | Nix, GoReleaser Pro |

@@ -60,6 +60,7 @@ jobs:
           name: generated
           path: |
             **/*_string.go
+            **/mocks/*.go
 
   test:
     name: Build and Test

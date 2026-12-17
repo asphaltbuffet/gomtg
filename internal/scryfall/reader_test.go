@@ -2,11 +2,11 @@ package scryfall_test
 
 import (
 	"bytes"
-	"compress/gzip"
 	"errors"
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,23 +16,11 @@ import (
 	"github.com/asphaltbuffet/gomtg/internal/scryfall"
 )
 
-func compress(t *testing.T, text string) []byte {
-	t.Helper()
-
-	var buf bytes.Buffer
-	gz := gzip.NewWriter(&buf)
-	_, err := io.WriteString(gz, text)
-	require.NoError(t, err)
-	require.NoError(t, gz.Close())
-
-	return buf.Bytes()
-}
-
 // readAll returns every entry and every skipped line in the given bulk file.
 func readAll(t *testing.T, lines ...string) ([]*scryfall.Entry, []*scryfall.EntryError) {
 	t.Helper()
 
-	r, err := scryfall.NewReader(bytes.NewReader(compress(t, strings.Join(lines, "\n"))))
+	r, err := scryfall.NewReader(bytes.NewReader(apptesting.BulkFile(t, lines)))
 	require.NoError(t, err)
 
 	var (
@@ -58,7 +46,7 @@ func readAll(t *testing.T, lines ...string) ([]*scryfall.Entry, []*scryfall.Entr
 func find(t *testing.T, set, number string) *scryfall.Entry {
 	t.Helper()
 
-	entries, skipped := readAll(t, apptesting.NewScryfall(t).Lines...)
+	entries, skipped := readAll(t, apptesting.FixtureLines()...)
 	require.Empty(t, skipped)
 
 	for _, e := range entries {
@@ -86,8 +74,8 @@ func TestReader_SingleFacedCard(t *testing.T) {
 	}}, e.Card.Faces)
 
 	assert.Equal(t, e.Card.ID, e.Printing.CardID)
-	assert.Equal(t, "1993-08-05", e.Printing.Released)
-	assert.Equal(t, "black", e.Printing.BorderColor)
+	assert.Equal(t, time.Date(1993, time.August, 5, 0, 0, 0, 0, time.UTC), e.Printing.Released)
+	assert.Equal(t, card.BorderBlack, e.Printing.BorderColor)
 	assert.Equal(t, card.Prices{USD: new(card.Cents(63000)), EUR: new(card.Cents(37546))}, e.Printing.Prices)
 }
 
@@ -138,7 +126,7 @@ func TestReader_LeavesOutWhatIsNotACard(t *testing.T) {
 
 func TestReader_FlavorNamesOfTwoSides(t *testing.T) {
 	line := func(layout string) string {
-		return `{"id":"p","oracle_id":"c","name":"A // B","layout":"` + layout + `","set":"s","collector_number":"1",
+		return `{"id":"p","oracle_id":"c","name":"A // B","layout":"` + layout + `","set":"s","collector_number":"1","released_at":"2024-01-01",
 			"legalities":{"brawl":"legal","commander":"legal","legacy":"legal","modern":"legal","pauper":"legal",
 			"pioneer":"legal","standard":"legal","standardbrawl":"legal","vintage":"legal"},
 			"card_faces":[{"oracle_id":"c","name":"A","flavor_name":"X"},{"oracle_id":"c","name":"B","flavor_name":"Y"}]}`
@@ -154,7 +142,7 @@ func TestReader_FlavorNamesOfTwoSides(t *testing.T) {
 }
 
 func TestReader_SkipsBadLines(t *testing.T) {
-	good := apptesting.NewScryfall(t).Lines[6] // the first Lightning Bolt
+	good := apptesting.FixtureLines()[6] // the first Lightning Bolt
 
 	tests := map[string]struct {
 		old, new string
@@ -164,6 +152,7 @@ func TestReader_SkipsBadLines(t *testing.T) {
 		"no ID":                {`"oracle_id"`, `"renamed"`, "line 1: no ID"},
 		"no name":              {`"name"`, `"renamed"`, "line 1: no name"},
 		"no set":               {`"set"`, `"renamed"`, "line 1: no set"},
+		"no release date":      {`"released_at"`, `"renamed"`, `line 1: release date "" is not a date`},
 		"no legality":          {`"pauper"`, `"renamed"`, `line 1: unknown legality "" in pauper`},
 		"price in other style": {`"usd":"`, `"usd":"$`, "is not a number"},
 		"price without cents":  {`"usd":"`, `"usd":"1","x":"`, "does not have two decimals"},
@@ -191,7 +180,7 @@ func TestReader_DamagedFile(t *testing.T) {
 	})
 
 	t.Run("cut off", func(t *testing.T) {
-		file := compress(t, strings.Join(apptesting.NewScryfall(t).Lines, "\n"))
+		file := apptesting.BulkFile(t, apptesting.FixtureLines())
 		r, err := scryfall.NewReader(bytes.NewReader(file[:len(file)-10]))
 		require.NoError(t, err)
 

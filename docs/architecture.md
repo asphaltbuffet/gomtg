@@ -32,7 +32,7 @@ internal/app ──► internal/scryfall     download and read Scryfall's file
 | Package | Responsibility |
 |---|---|
 | `cmd` | One file per command. Reads flags, calls `app`, hands the result to the output writer. |
-| `internal/app` | The layer between commands and the rest. `App` holds the config and the Scryfall client, and runs the sync. |
+| `internal/app` | The layer between commands and the rest. `App` holds the config and the source of card data, and runs the sync. |
 | `internal/analysis` | Pure functions: options in, a result struct or an error out. |
 | `internal/card` | The Card and Printing types, and the form of a name used for lookups. |
 | `internal/scryfall` | Downloads Scryfall's bulk file and turns each line into a Card and a Printing. The only package that knows the file format. |

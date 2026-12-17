@@ -13,14 +13,16 @@
 │   │   └── odds.go          odds options, checks and result
 │   ├── app/
 │   │   ├── app.go           App: connects commands to analyses and card data
+│   │   ├── mocks/           the mock of CardSource (generated, not committed)
 │   │   └── sync.go          decides whether to download, and rebuilds the database
 │   ├── apptesting/
 │   │   ├── apptesting.go    OpenApp, a test helper that builds a real App
 │   │   ├── database.go      damages a card database, to test repairs
-│   │   ├── scryfall.go      a stand-in for Scryfall's servers
+│   │   ├── fixture.go       a small bulk file, and helpers to change it
 │   │   └── testdata/        a small bulk file with real entries
 │   ├── card/
 │   │   ├── card.go          Card, Printing and price types
+│   │   ├── enum.go          Legality and BorderColor
 │   │   └── name.go          NameKey, the form of a name used for lookups
 │   ├── cardstore/
 │   │   ├── builder.go       writes a new database and swaps it in

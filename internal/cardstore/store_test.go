@@ -28,10 +28,15 @@ type entry struct {
 
 // newEntry returns a Card with one face, and a Printing of it.
 func newEntry(id, name, released, number string) entry {
+	date, err := time.Parse(time.DateOnly, released)
+	if err != nil {
+		panic(err)
+	}
+
 	return entry{
 		card: card.Card{ID: id, Name: name, Faces: []card.Face{{Name: name}}},
 		printing: card.Printing{
-			ID: id + released + number, CardID: id, Set: "tst", CollectorNumber: number, Released: released,
+			ID: id + released + number, CardID: id, Set: "tst", CollectorNumber: number, Released: date,
 		},
 	}
 }
@@ -85,8 +90,9 @@ func TestStore_ReturnsWhatWasStored(t *testing.T) {
 			},
 		},
 		printing: card.Printing{
-			ID: "p1", CardID: "c1", Set: "mh3", CollectorNumber: "239a", Released: "2024-06-14",
-			BorderColor: "black", DigitalOnly: true, Oversized: true,
+			ID: "p1", CardID: "c1", Set: "mh3", CollectorNumber: "239a",
+			Released:    time.Date(2024, time.June, 14, 0, 0, 0, 0, time.UTC),
+			BorderColor: card.BorderGold, DigitalOnly: true, Oversized: true,
 			Prices: card.Prices{USD: &usd, USDFoil: &foil},
 		},
 	}

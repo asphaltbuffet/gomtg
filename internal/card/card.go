@@ -1,16 +1,6 @@
 package card
 
-// Legality is a Card's status in one Format.
-type Legality string
-
-// The statuses a Card can have. Cards that are not legal have no entry in
-// [Card.Legalities], so that status reads as the empty string.
-const (
-	NotLegal   Legality = ""
-	Legal      Legality = "legal"
-	Banned     Legality = "banned"
-	Restricted Legality = "restricted"
-)
+import "time"
 
 // Formats returns the names of the Formats whose legality is known.
 func Formats() []string {
@@ -60,10 +50,10 @@ type Prices struct {
 type Printing struct {
 	ID              string // Scryfall's card ID
 	CardID          string
-	Set             string // the set code, such as "mh2"
-	CollectorNumber string // text, because it can be "12a"
-	Released        string // a date, such as "2021-06-18"
-	BorderColor     string
+	Set             string    // the set code, such as "mh2"
+	CollectorNumber string    // text, because it can be "12a"
+	Released        time.Time // midnight UTC on the release date
+	BorderColor     BorderColor
 	DigitalOnly     bool
 	Oversized       bool
 	Prices          Prices

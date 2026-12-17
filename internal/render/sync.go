@@ -31,7 +31,7 @@ func syncSummary(res *app.SyncResult) string {
 		return "Card data updated."
 	}
 
-	return string(res.Status)
+	return res.Status.String()
 }
 
 func days(n int) string {

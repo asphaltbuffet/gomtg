@@ -1,21 +1,29 @@
 package app_test
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/asphaltbuffet/gomtg/internal/app"
+	"github.com/asphaltbuffet/gomtg/internal/app/mocks"
 	"github.com/asphaltbuffet/gomtg/internal/apptesting"
 	"github.com/asphaltbuffet/gomtg/internal/cardstore"
 	"github.com/asphaltbuffet/gomtg/internal/config"
+	"github.com/asphaltbuffet/gomtg/internal/scryfall"
 )
 
 const day = 24 * time.Hour
@@ -39,19 +47,44 @@ func (p *progress) Write(data []byte) (int, error) {
 	return len(data), nil
 }
 
-// setup returns an App whose card database is in a temp folder, the stand-in it
-// downloads from, and the path of the database.
-func setup(t *testing.T) (*app.App, *apptesting.Scryfall, string) {
+// setup returns an App whose card database is in a temp folder, the mock it downloads
+// from, and the path of the database. The mock fails the test on any call that was not
+// expected, and on any expected call that was not made.
+func setup(t *testing.T) (*app.App, *mocks.MockCardSource, string) {
 	t.Helper()
 
 	dir := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", dir)
 
-	server := apptesting.NewScryfall(t)
-	a, err := app.New(config.GetDefaults(), server.Client())
+	source := mocks.NewMockCardSource(t)
+	a, err := app.New(config.GetDefaults(), source)
 	require.NoError(t, err)
 
-	return a, server, filepath.Join(dir, "gomtg", "cards.db")
+	return a, source, filepath.Join(dir, "gomtg", "cards.db")
+}
+
+// expectCheck expects one question for the latest file, which is from date.
+func expectCheck(source *mocks.MockCardSource, date time.Time, size int) scryfall.BulkFile {
+	file := scryfall.BulkFile{URL: "https://example.com/cards", UpdatedAt: date, Size: int64(size)}
+	source.EXPECT().DefaultCards(mock.Anything).Return(file, nil).Once()
+
+	return file
+}
+
+// expectDownload expects one check and one download, which returns content.
+func expectDownload(source *mocks.MockCardSource, date time.Time, content []byte) {
+	file := expectCheck(source, date, len(content))
+	source.EXPECT().Download(mock.Anything, file).Return(io.NopCloser(bytes.NewReader(content)), nil).Once()
+}
+
+// build fills the database with the fixture, as if it came from date.
+func build(t *testing.T, a *app.App, source *mocks.MockCardSource, date time.Time) {
+	t.Helper()
+
+	expectDownload(source, date, apptesting.BulkFile(t, apptesting.FixtureLines()))
+	res, err := sync(t, a, true)
+	require.NoError(t, err)
+	require.Equal(t, app.SyncUpdated, res.Status)
 }
 
 func sync(t *testing.T, a *app.App, force bool) (*app.SyncResult, error) {
@@ -71,7 +104,9 @@ func onlyDatabase(t *testing.T, path string) {
 }
 
 func TestSync_BuildsTheDatabase(t *testing.T) {
-	a, server, path := setup(t)
+	a, source, path := setup(t)
+	date := time.Now().Add(-time.Hour)
+	expectDownload(source, date, apptesting.BulkFile(t, apptesting.FixtureLines()))
 	p := &progress{}
 
 	res, err := a.Sync(t.Context(), app.SyncOptions{Progress: p})
@@ -79,7 +114,7 @@ func TestSync_BuildsTheDatabase(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, &app.SyncResult{
 		Status:   app.SyncUpdated,
-		DataDate: server.UpdatedAt.UTC().Truncate(time.Second),
+		DataDate: date.UTC().Truncate(time.Second),
 		Cards:    apptesting.FixtureCards, Printings: apptesting.FixturePrintings, Path: path,
 	}, res)
 	assert.Equal(t, p.total, p.done)
@@ -112,48 +147,66 @@ func TestSync_BuildsTheDatabase(t *testing.T) {
 }
 
 func TestSync_DownloadsOnlyWhenNeeded(t *testing.T) {
+	content := apptesting.BulkFile(t, apptesting.FixtureLines())
+	now := time.Now()
+
 	tests := map[string]struct {
-		age           time.Duration // of the data in the database
-		newer         bool          // whether Scryfall has a newer file
-		force         bool
-		wantStatus    app.SyncStatus
-		wantRequests  int
-		wantDownloads int
+		date   time.Time // of the data in the database
+		force  bool
+		expect func(source *mocks.MockCardSource, date time.Time)
+		want   app.SyncStatus
 	}{
-		"fresh":            {age: 6 * day, newer: true, wantStatus: app.SyncFresh},
-		"old":              {age: 8 * day, newer: true, wantStatus: app.SyncUpdated, wantRequests: 2, wantDownloads: 1},
-		"old, none newer":  {age: 8 * day, wantStatus: app.SyncUnchanged, wantRequests: 1},
-		"fresh but forced": {age: day, force: true, wantStatus: app.SyncUpdated, wantRequests: 2, wantDownloads: 1},
+		"fresh": {
+			date:   now.Add(-6 * day),
+			expect: func(*mocks.MockCardSource, time.Time) {}, // not even a check
+			want:   app.SyncFresh,
+		},
+		"old": {
+			date:   now.Add(-8 * day),
+			expect: func(source *mocks.MockCardSource, _ time.Time) { expectDownload(source, now, content) },
+			want:   app.SyncUpdated,
+		},
+		"old, none newer": {
+			date:   now.Add(-8 * day),
+			expect: func(source *mocks.MockCardSource, date time.Time) { expectCheck(source, date, len(content)) },
+			want:   app.SyncUnchanged,
+		},
+		"fresh but forced": {
+			date:   now.Add(-day),
+			force:  true,
+			expect: func(source *mocks.MockCardSource, date time.Time) { expectDownload(source, date, content) },
+			want:   app.SyncUpdated,
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			a, server, _ := setup(t)
-			server.UpdatedAt = time.Now().Add(-tt.age)
-			_, err := sync(t, a, false)
-			require.NoError(t, err)
-			requests, downloads := len(server.Requests()), server.Downloads()
-			if tt.newer {
-				server.UpdatedAt = time.Now()
-			}
+			a, source, _ := setup(t)
+			build(t, a, source, tt.date)
+			tt.expect(source, tt.date)
 
 			res, err := sync(t, a, tt.force)
 
 			require.NoError(t, err)
-			assert.Equal(t, tt.wantStatus, res.Status)
+			assert.Equal(t, tt.want, res.Status)
 			assert.Equal(t, apptesting.FixtureCards, res.Cards)
-			assert.Equal(t, tt.wantRequests, len(server.Requests())-requests)
-			assert.Equal(t, tt.wantDownloads, server.Downloads()-downloads)
 		})
 	}
 }
 
-func TestSync_AgeLimitComesFromTheConfig(t *testing.T) {
-	a, server, _ := setup(t)
-	a.Config().MaxDataAge = 30
-	server.UpdatedAt = time.Now().Add(-29 * day)
+func TestSync_CheckFails(t *testing.T) {
+	a, source, _ := setup(t)
+	source.EXPECT().DefaultCards(mock.Anything).Return(scryfall.BulkFile{}, errors.New("no network")).Once()
+
 	_, err := sync(t, a, false)
-	require.NoError(t, err)
+
+	require.EqualError(t, err, "checking for new card data: no network")
+}
+
+func TestSync_AgeLimitComesFromTheConfig(t *testing.T) {
+	a, source, _ := setup(t)
+	a.Config().MaxDataAge = 30
+	build(t, a, source, time.Now().Add(-29*day))
 
 	res, err := sync(t, a, false)
 
@@ -164,11 +217,9 @@ func TestSync_AgeLimitComesFromTheConfig(t *testing.T) {
 
 // Some people write a huge number to mean "never".
 func TestSync_HugeAgeLimit(t *testing.T) {
-	a, server, _ := setup(t)
+	a, source, _ := setup(t)
 	a.Config().MaxDataAge = math.MaxInt
-	server.UpdatedAt = time.Now().Add(-1000 * day)
-	_, err := sync(t, a, false)
-	require.NoError(t, err)
+	build(t, a, source, time.Now().Add(-1000*day))
 
 	res, err := sync(t, a, false)
 
@@ -177,9 +228,10 @@ func TestSync_HugeAgeLimit(t *testing.T) {
 }
 
 func TestSync_RepairsADamagedDatabase(t *testing.T) {
-	a, _, path := setup(t)
+	a, source, path := setup(t)
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
 	require.NoError(t, os.WriteFile(path, []byte("this is only some text, not a database"), 0o600))
+	expectDownload(source, time.Now(), apptesting.BulkFile(t, apptesting.FixtureLines()))
 
 	res, err := sync(t, a, false)
 
@@ -188,10 +240,10 @@ func TestSync_RepairsADamagedDatabase(t *testing.T) {
 }
 
 func TestSync_RepairsHiddenDamage(t *testing.T) {
-	a, _, path := setup(t)
-	_, err := sync(t, a, false)
-	require.NoError(t, err)
+	a, source, path := setup(t)
+	build(t, a, source, time.Now())
 	apptesting.DamageDatabase(t, path)
+	expectDownload(source, time.Now(), apptesting.BulkFile(t, apptesting.FixtureLines()))
 
 	res, err := sync(t, a, false)
 
@@ -200,9 +252,9 @@ func TestSync_RepairsHiddenDamage(t *testing.T) {
 }
 
 func TestSync_SkipsAFewBadEntries(t *testing.T) {
-	a, server, _ := setup(t)
-	server.Lines = append([]string{"{", "{", "{", "{"}, server.Lines...)
-	server.AddTokens(400)
+	a, source, _ := setup(t)
+	lines := slices.Concat([]string{"{", "{", "{", "{"}, apptesting.FixtureLines(), apptesting.Tokens(400))
+	expectDownload(source, time.Now(), apptesting.BulkFile(t, lines))
 
 	res, err := sync(t, a, false)
 
@@ -219,29 +271,32 @@ func TestSync_SkipsAFewBadEntries(t *testing.T) {
 }
 
 func TestSync_FailureKeepsTheOldDatabase(t *testing.T) {
+	content := apptesting.BulkFile(t, apptesting.FixtureLines())
+	half := bytes.NewReader(content[:len(content)/2])
+	changed := strings.ReplaceAll(strings.Join(apptesting.FixtureLines(), "\n"), "oracle_id", "rules_id")
+
 	tests := map[string]struct {
-		breakIt func(*apptesting.Scryfall)
-		want    string
+		download io.Reader
+		want     string
 	}{
-		"cut off": {func(s *apptesting.Scryfall) { s.CutOff = true }, "unexpected EOF"},
-		"stalled": {func(s *apptesting.Scryfall) { s.Stall = true }, "no data received"},
-		"format changed": {func(s *apptesting.Scryfall) {
-			for i := range s.Lines {
-				s.Lines[i] = strings.ReplaceAll(s.Lines[i], "oracle_id", "rules_id")
-			}
-		}, "14 of 15 entries could not be read"},
-		"no cards": {func(s *apptesting.Scryfall) { s.Lines = nil; s.AddTokens(5) }, "has no cards"},
-		"empty":    {func(s *apptesting.Scryfall) { s.Lines = nil }, "has no cards"},
+		"cut off": {half, "unexpected EOF"},
+		"stalled": {iotest.ErrReader(errors.New("no data received")), "no data received"},
+		"format changed": {
+			bytes.NewReader(apptesting.BulkFile(t, []string{changed})),
+			"14 of 15 entries could not be read",
+		},
+		"no cards": {bytes.NewReader(apptesting.BulkFile(t, apptesting.Tokens(5))), "has no cards"},
+		"empty":    {bytes.NewReader(apptesting.BulkFile(t, nil)), "has no cards"},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			a, server, path := setup(t)
-			_, err := sync(t, a, false)
-			require.NoError(t, err)
+			a, source, path := setup(t)
+			build(t, a, source, time.Now())
 			before, err := os.ReadFile(path)
 			require.NoError(t, err)
-			tt.breakIt(server)
+			file := expectCheck(source, time.Now(), len(content))
+			source.EXPECT().Download(mock.Anything, file).Return(io.NopCloser(tt.download), nil).Once()
 
 			_, err = sync(t, a, true)
 
@@ -255,14 +310,14 @@ func TestSync_FailureKeepsTheOldDatabase(t *testing.T) {
 }
 
 func TestSync_Canceled(t *testing.T) {
-	a, _, path := setup(t)
-	_, err := sync(t, a, false)
-	require.NoError(t, err)
+	a, source, path := setup(t)
+	build(t, a, source, time.Now())
+	expectDownload(source, time.Now(), apptesting.BulkFile(t, apptesting.FixtureLines()))
 
 	ctx, cancel := context.WithCancel(t.Context())
 	p := &progress{onWrite: cancel}
 
-	_, err = a.Sync(ctx, app.SyncOptions{Force: true, Progress: p})
+	_, err := a.Sync(ctx, app.SyncOptions{Force: true, Progress: p})
 
 	require.EqualError(t, err, "updating card data: context canceled")
 	require.ErrorIs(t, err, context.Canceled)

@@ -25,7 +25,7 @@ func NewRootCmd() *cobra.Command {
 }
 
 // newRootCmd builds the command tree with the given source of card data.
-func newRootCmd(client *scryfall.Client) *cobra.Command {
+func newRootCmd(source app.CardSource) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "gomtg",
 		Short: "A command-line tool for building and analyzing Magic: The Gathering decks.",
@@ -68,7 +68,7 @@ func newRootCmd(client *scryfall.Client) *cobra.Command {
 	rootCmd.PersistentFlags().String("config", "", "config file path (default: XDG config dirs)")
 	rootCmd.PersistentFlags().Bool("no-config", false, "skip config file loading")
 
-	open := func(ctx context.Context) (*app.App, error) { return newApp(ctx, client) }
+	open := func(ctx context.Context) (*app.App, error) { return newApp(ctx, source) }
 
 	rootCmd.AddCommand(newOddsCmd(open), newSyncCmd(open))
 
@@ -81,13 +81,13 @@ func Execute(ctx context.Context) error {
 }
 
 // newApp creates an App from the config that PersistentPreRunE stored in ctx.
-func newApp(ctx context.Context, client *scryfall.Client) (*app.App, error) {
+func newApp(ctx context.Context, source app.CardSource) (*app.App, error) {
 	cfg, ok := cli.GetConfig(ctx)
 	if !ok {
 		return nil, errors.New("config not loaded")
 	}
 
-	return app.New(cfg, client)
+	return app.New(cfg, source)
 }
 
 // outputConfig reads the output mode from flags and environment variables.

@@ -97,7 +97,8 @@ func (b *Builder) Add(ctx context.Context, c *card.Card, partial bool, p *card.P
 		}
 	}
 
-	_, err := b.ins.printing.ExecContext(ctx, p.ID, p.CardID, p.Set, p.CollectorNumber, p.Released, p.BorderColor,
+	_, err := b.ins.printing.ExecContext(ctx, p.ID, p.CardID, p.Set, p.CollectorNumber,
+		p.Released.Format(time.DateOnly), p.BorderColor.String(),
 		p.DigitalOnly, p.Oversized,
 		p.Prices.USD, p.Prices.USDFoil, p.Prices.USDEtched, p.Prices.EUR, p.Prices.EURFoil)
 	if err != nil {
@@ -211,7 +212,7 @@ func (b *Builder) addCard(ctx context.Context, c *card.Card) error {
 	}
 
 	for format, status := range c.Legalities {
-		if _, err = b.ins.legality.ExecContext(ctx, c.ID, format, string(status)); err != nil {
+		if _, err = b.ins.legality.ExecContext(ctx, c.ID, format, status.String()); err != nil {
 			return err
 		}
 	}

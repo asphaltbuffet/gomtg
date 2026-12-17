@@ -13,7 +13,7 @@ mise run build       # go build → dist/gomtg
 mise run test        # gotestsum, race detector, coverage → bin/coverage.out
 mise run lint        # golangci-lint → bin/golangci-lint.html
 mise run lint-fix    # same, with --fix
-mise run generate    # go generate ./... (stringer for iota enums)
+mise run generate    # go generate ./... (stringer for iota enums), then mockery
 mise run dev         # generate + lint + test + snapshot
 mise run snapshot    # goreleaser build (single target, no release)
 mise run cover       # coverage HTML → bin/coverage.html

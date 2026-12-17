@@ -153,13 +153,20 @@ func (s *Store) Printings(ctx context.Context, cardID string) ([]card.Printing, 
 
 	var out []card.Printing
 	for rows.Next() {
-		var p card.Printing
-		err = rows.Scan(&p.ID, &p.CardID, &p.Set, &p.CollectorNumber, &p.Released, &p.BorderColor,
+		var (
+			p                card.Printing
+			released, border string
+		)
+		err = rows.Scan(&p.ID, &p.CardID, &p.Set, &p.CollectorNumber, &released, &border,
 			&p.DigitalOnly, &p.Oversized,
 			&p.Prices.USD, &p.Prices.USDFoil, &p.Prices.USDEtched, &p.Prices.EUR, &p.Prices.EURFoil)
 		if err != nil {
 			return nil, fmt.Errorf("reading a printing: %w", err)
 		}
+		if p.Released, err = time.Parse(time.DateOnly, released); err != nil {
+			return nil, fmt.Errorf("reading a release date: %w", err)
+		}
+		p.BorderColor = card.ParseBorderColor(border)
 		out = append(out, p)
 	}
 
@@ -202,14 +209,13 @@ func (s *Store) legalities(ctx context.Context, cardID string) (map[string]card.
 
 	out := make(map[string]card.Legality)
 	for rows.Next() {
-		var (
-			format string
-			status card.Legality
-		)
+		var format, status string
 		if err = rows.Scan(&format, &status); err != nil {
 			return nil, err
 		}
-		out[format] = status
+		if out[format], err = card.ParseLegality(status); err != nil {
+			return nil, err
+		}
 	}
 
 	return out, rows.Err()
