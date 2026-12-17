@@ -60,6 +60,10 @@ _Avoid_: Spell land, flip land
 A **Land** counted once for each color it can produce. A fetch land counts for every color it can find in the **Deck** being analyzed.
 _Avoid_: Producer
 
+**Curve**:
+How many spells a **Deck** has at each mana value. It counts the **Deck**'s **Commanders**, which are cast every game, and leaves out **Lands** and the **Sideboard**. A **Land MDFC** counts as a spell.
+_Avoid_: Mana curve (when the count is meant), distribution
+
 **Pip**:
 A colored mana symbol in a spell's cost, measuring demand for that color. A hybrid **Pip** is split evenly between those of its colors the **Deck**'s **Lands** can produce. A Phyrexian **Pip** is not demand by default, because it can be paid with life.
 _Avoid_: Mana symbol, devotion
