@@ -41,6 +41,7 @@ func newViper() *viper.Viper {
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	v.SetConfigType("toml")
 	v.SetDefault("format", DefaultFormat) // also lets GOMTG_FORMAT apply when no file sets it
+	v.SetDefault("max_data_age", DefaultMaxDataAge)
 
 	return v
 }
@@ -53,6 +54,9 @@ func decode(v *viper.Viper) (*Config, error) {
 
 	if cfg.Format == "" { // an empty setting in the file means unset
 		cfg.Format = DefaultFormat
+	}
+	if cfg.MaxDataAge < 1 {
+		return nil, fmt.Errorf("max_data_age must be at least 1 day, got %d", cfg.MaxDataAge)
 	}
 
 	return &cfg, nil

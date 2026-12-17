@@ -26,6 +26,7 @@ func isolateEnv(t *testing.T) string {
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	t.Setenv("GOMTG_CONFIG", "")
 	t.Setenv("GOMTG_FORMAT", "")
+	t.Setenv("GOMTG_MAX_DATA_AGE", "")
 
 	return filepath.Join(dir, "gomtg", "gomtg.toml")
 }
@@ -185,4 +186,57 @@ func TestNewWithFS_MissingNamedFileIsReported(t *testing.T) {
 
 		require.ErrorContains(t, err, "/nope.toml")
 	})
+}
+
+func TestNewWithFS_MaxDataAge(t *testing.T) {
+	tests := map[string]struct {
+		file string
+		env  string
+		want int
+	}{
+		"default":         {want: 7},
+		"file":            {file: "max_data_age = 30\n", want: 30},
+		"variable":        {env: "1", want: 1},
+		"variable better": {file: "max_data_age = 30\n", env: "2", want: 2},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			fsys := afero.NewMemMapFs()
+			writeFile(t, fsys, isolateEnv(t), tt.file)
+			t.Setenv("GOMTG_MAX_DATA_AGE", tt.env)
+
+			cfg, err := config.NewWithFS(fsys, "")
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, cfg.MaxDataAge)
+		})
+	}
+}
+
+func TestNew_BadMaxDataAgeIsReported(t *testing.T) {
+	for _, value := range []string{"0", "-1", "week"} {
+		t.Run(value, func(t *testing.T) {
+			isolateEnv(t)
+			t.Setenv("GOMTG_MAX_DATA_AGE", value)
+
+			_, err := config.NewWithoutFile()
+
+			require.ErrorContains(t, err, "max_data_age")
+		})
+	}
+}
+
+func TestDatabasePath(t *testing.T) {
+	t.Setenv("HOME", "/home/someone")
+
+	t.Setenv("XDG_DATA_HOME", "/data")
+	path, err := config.DatabasePath()
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join("/data", "gomtg", "cards.db"), path)
+
+	t.Setenv("XDG_DATA_HOME", "")
+	path, err = config.DatabasePath()
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join("/home/someone", ".local", "share", "gomtg", "cards.db"), path)
 }

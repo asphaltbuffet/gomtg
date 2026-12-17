@@ -20,7 +20,9 @@ gomtg's public interface is its command line and its JSON output. For worked exa
 | `GOMTG_QUIET` | `true` or `false`: quiet output | `--quiet` |
 | `GOMTG_CONFIG` | config file path | `--config` |
 | `GOMTG_FORMAT` | default deck format | |
+| `GOMTG_MAX_DATA_AGE` | days before card data counts as old, at least 1 | |
 | `XDG_CONFIG_HOME` | base directory of the default config file | |
+| `XDG_DATA_HOME` | base directory of the card database | |
 
 An empty variable counts as unset.
 
@@ -76,6 +78,47 @@ $ gomtg odds --size 99 --hits 37 --turn 0 --at-least 3 --mulligans 1 --json
 | `mulligan.mulligans` | number | the `--mulligans` value |
 | `mulligan.hands` | number | opening hands looked at: `mulligans` + 1 |
 | `mulligan.chance` | number, 0 to 1 | chance that at least one of those hands has `at_least` hits or more |
+
+## `gomtg sync`
+
+Downloads card data from Scryfall and builds the local card database.
+
+```
+gomtg sync [--force]
+```
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--force` | `false` | update even if the data is fresh |
+
+Data is fresh while it is at most `max_data_age` days old, 7 by default. Age counts from the day Scryfall made the file. A missing or damaged database, or one from a gomtg version with a different layout, is always rebuilt.
+
+The database is `$XDG_DATA_HOME/gomtg/cards.db`, or `~/.local/share/gomtg/cards.db`. A sync that fails or is interrupted leaves the old one as it was.
+
+### JSON result
+
+```json
+{
+  "status": "updated",
+  "data_date": "2026-12-16T22:06:39Z",
+  "age_days": 0,
+  "cards": 35067,
+  "printings": 113032,
+  "skipped": 0,
+  "path": "/home/you/.local/share/gomtg/cards.db"
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `status` | string | `updated`: a new database was built. `fresh`: the data is within the age limit, so nothing was checked. `unchanged`: the data is past the limit, but Scryfall has nothing newer. |
+| `data_date` | string | when Scryfall made the file |
+| `age_days` | number | full days since then |
+| `cards`, `printings` | number | what the database holds |
+| `skipped` | number | entries that could not be read when the database was built |
+| `path` | string | the database file |
+
+Progress and warnings go to stderr, and `--quiet` hides them. If more than 1% of the entries cannot be read, the sync fails.
 
 ## `gomtg completion` and `gomtg help`
 

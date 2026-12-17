@@ -5,7 +5,7 @@ Analysis of Magic: The Gathering decks: what a deck contains, whether it is lega
 ## Language
 
 **Card**:
-A distinct Magic card as defined by its rules: name, mana cost, rules text, legality, and color identity. A **Card** has one or more **Printings**.
+A distinct Magic card as defined by its rules: name, mana cost, rules text, legality, and color identity. A **Card** has one or more **Printings**. Tokens, emblems, art cards, planes, schemes, and other objects that cannot go in a **Deck** are not **Cards**; joke and playtest cards are, though no **Format** allows them.
 _Avoid_: Oracle card, unique card
 
 **Printing**:

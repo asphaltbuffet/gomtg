@@ -14,15 +14,19 @@ import (
 )
 
 // setDefaultConfig clears gomtg's environment variables and points the default
-// config location at a temp directory, so the developer's own settings are never
-// read. It writes content there unless empty.
+// config and data locations at temp directories, so the developer's own settings and
+// card database are never touched. It writes content there unless empty.
 func setDefaultConfig(t *testing.T, content string) {
 	t.Helper()
 
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
 
-	for _, name := range []string{"GOMTG_CONFIG", "GOMTG_FORMAT", "GOMTG_JSON", "GOMTG_QUIET"} {
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+
+	for _, name := range []string{
+		"GOMTG_CONFIG", "GOMTG_FORMAT", "GOMTG_JSON", "GOMTG_MAX_DATA_AGE", "GOMTG_QUIET",
+	} {
 		t.Setenv(name, "")
 	}
 
@@ -46,7 +50,7 @@ func appConfig(t *testing.T, args ...string) (*config.Config, error) {
 	root.AddCommand(&cobra.Command{
 		Use: "probe",
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			a, err := newApp(cmd.Context())
+			a, err := newApp(cmd.Context(), nil)
 			if err != nil {
 				return err
 			}
