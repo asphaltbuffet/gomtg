@@ -84,6 +84,34 @@ $ for lands in 35 36 37 38; do
 
 Chances in JSON run from 0 to 1 and are not rounded.
 
+## Card data
+
+`gomtg sync` downloads card data from Scryfall and builds a local database. The download is about 53 MiB, and the database takes about 54 MiB. `odds` does not need it.
+
+```console
+$ gomtg sync
+Card data updated.
+
+Data from: 2026-12-16
+Cards:     35068
+Printings: 113033
+Skipped:   0
+Database:  /home/you/.local/share/gomtg/cards.db
+```
+
+Running it again does nothing while the data is fresh, which means at most 7 days old:
+
+```console
+$ gomtg sync
+Card data is 3 days old; use --force to update anyway.
+```
+
+Use `gomtg sync --force` when you need the latest data at once: after a new set or a ban announcement, or for current prices. To change the limit, set [`max_data_age`](#configuration).
+
+You can stop a sync with Ctrl-C at any time. The old database stays in place until the new one is complete.
+
+"Skipped" counts entries in Scryfall's file that gomtg could not read. A few are harmless: those cards or printings are missing, and a warning names the first ones. If more than 1% cannot be read, the sync fails and the old database stays.
+
 ## Configuration
 
 gomtg reads one TOML file, the first of:
@@ -96,9 +124,10 @@ The file is optional, but a file you name with `--config` or `GOMTG_CONFIG` must
 
 ```toml
 format = "commander" # default deck format; "standard" if not set
+max_data_age = 14    # days before card data counts as old; 7 if not set, at least 1
 ```
 
-`GOMTG_FORMAT` overrides the file. `odds` does not depend on the format.
+`GOMTG_FORMAT` and `GOMTG_MAX_DATA_AGE` override the file. No command uses the format yet.
 
 ### Output mode
 
@@ -131,3 +160,8 @@ source <(gomtg completion bash)
 | `mulligans only apply to opening hands, so turn must be 0` | Use `--turn 0` with `--mulligans`. |
 | `loading config: reading config "…": … no such file or directory` | The file named by `--config` or `GOMTG_CONFIG` does not exist. |
 | `GOMTG_JSON must be true or false, got "maybe"` | Set the variable to `true`, `false`, `1` or `0`, or unset it. |
+| `max_data_age must be at least 1 day, got 0` | Use 1 or more, in the config file or `GOMTG_MAX_DATA_AGE`. To update regardless of age, use `gomtg sync --force`. |
+| `… contacting Scryfall: …` | Check your network connection, then run `gomtg sync` again. |
+| `… no data received for 30s` | The download stalled. Run `gomtg sync` again. |
+| `… entries could not be read, so Scryfall may have changed its format …` | Check for a newer version of gomtg. Your old database still works. |
+| `… replacing card database (if another gomtg is using it, try again): …` | On Windows, a database that is in use cannot be replaced. Run `gomtg sync` again. |

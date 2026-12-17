@@ -29,6 +29,28 @@ After a mulligan a player draws seven cards and then puts some back. `odds` coun
 
 `--hits` covers any group of cards, such as 37 lands, which are not copies of each other. [CONTEXT.md](../CONTEXT.md) defines the term.
 
+## Card data
+
+### The database is rebuilt, never migrated
+
+Everything in it can be downloaded again, so there is nothing to preserve. The database records a schema version, and `sync` replaces one with another version.
+
+**Trade-off:** after an upgrade that changes the schema, the data has to be downloaded again.
+
+### Fresh data is not checked for updates
+
+`sync` does nothing for 7 days, or `max_data_age`. Most of what changes from day to day is prices, which rarely matter that much. `--force` covers the rest.
+
+**Trade-off:** new sets and bans can be missing for up to that long.
+
+### One bad entry is skipped, many stop the sync
+
+A single odd entry should not block an update. When more than 1% cannot be read, Scryfall has probably changed its format, and the old database is better than a half-empty new one.
+
+### A slow download is fine, a silent one is not
+
+There is no limit on total time, which would punish slow connections. A request fails after 30 seconds in which nothing arrives. Time spent storing cards does not count.
+
 ## Configuration and output
 
 ### JSON and quiet output are not file settings

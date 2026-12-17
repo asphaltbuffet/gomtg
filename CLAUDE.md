@@ -45,7 +45,7 @@ See `docs/structure.md` for the tree, what belongs in each folder, and how to ad
 ## Key Patterns
 
 - **Output:** commands finish with `OutputWriter.Result`, so the table and the JSON come from the same struct. Its JSON tags are public field names.
-- **Config:** the root command loads it into the context; commands get it through `newApp(cmd.Context())`. JSON and quiet output come from flags or environment variables, never from the config file.
+- **Config:** the root command loads it into the context; commands get it from the App that `open(cmd.Context())` returns. JSON and quiet output come from flags or environment variables, never from the config file.
 - **Styles:** define them only in `internal/styles`. Never import `lipgloss/v2/compat`: it queries the terminal at startup.
 - **Tests:** isolate the developer's own config first, with `setDefaultConfig` (`cmd`) or `isolateEnv` (`internal/config`). See `docs/testing.md`.
 - **Docs:** when a command, flag, or setting changes, run `/makeDoc:makeDoc --update` so the documentation stays consistent with the tool.

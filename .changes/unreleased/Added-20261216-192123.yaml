@@ -1,0 +1,5 @@
+kind: Added
+body: Add the sync command, which builds a local card database from Scryfall's data
+time: 2026-12-16T19:21:23.764929941-05:00
+custom:
+    Issue: '#7'

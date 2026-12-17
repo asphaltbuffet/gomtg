@@ -5,20 +5,39 @@
 ├── main.go                  entry point: runs the root command, sets the exit code
 ├── cmd/
 │   ├── root.go              global flags, config loading, output mode
-│   └── odds.go              the odds command
+│   ├── odds.go              the odds command
+│   └── sync.go              the sync command
 ├── internal/
 │   ├── analysis/
 │   │   ├── draw.go          chance of drawing n hits
 │   │   └── odds.go          odds options, checks and result
-│   ├── app/                 App: connects commands to analyses
-│   ├── apptesting/          OpenApp, a test helper that builds a real App
+│   ├── app/
+│   │   ├── app.go           App: connects commands to analyses and card data
+│   │   └── sync.go          decides whether to download, and rebuilds the database
+│   ├── apptesting/
+│   │   ├── apptesting.go    OpenApp, a test helper that builds a real App
+│   │   ├── scryfall.go      a stand-in for Scryfall's servers
+│   │   └── testdata/        a small bulk file with real entries
+│   ├── card/
+│   │   ├── card.go          Card, Printing and price types
+│   │   └── name.go          NameKey, the form of a name used for lookups
+│   ├── cardstore/
+│   │   ├── builder.go       writes a new database and swaps it in
+│   │   ├── store.go         opens the database and looks Cards up
+│   │   ├── schema.sql       the tables
+│   │   └── finish.sql       indexes, and the rule for shared names
 │   ├── cli/
 │   │   ├── flags.go         gets the config from the context
-│   │   └── output.go        OutputWriter: table or JSON
+│   │   ├── output.go        OutputWriter: table or JSON
+│   │   └── progress.go      download progress: a bar or plain lines
 │   ├── config/
-│   │   ├── config.go        Config type, defaults, default path
+│   │   ├── config.go        Config type, defaults, default paths
 │   │   └── loader.go        finds, reads and decodes the file
-│   ├── render/              result tables
+│   ├── render/              results as text and tables
+│   ├── scryfall/
+│   │   ├── client.go        finds and downloads the bulk file
+│   │   ├── reader.go        reads it line by line
+│   │   └── entry.go         turns a line into a Card and a Printing
 │   ├── styles/              terminal styles
 │   └── version/             build information, set when building
 ├── docs/
@@ -48,6 +67,9 @@ Tests sit next to the code they cover, in `*_test.go`. `bin/` (coverage and lint
 | `cmd/` | flags, help text, wiring | calculations, table layout |
 | `internal/app/` | steps that combine packages, such as loading data and running an analysis | flags, printing |
 | `internal/analysis/` | rules and math, with typed options and results | file, network or terminal access |
+| `internal/card/` | types shared by the packages that handle Cards | Scryfall field names, SQL |
+| `internal/scryfall/` | everything about Scryfall's addresses and file format | storing data |
+| `internal/cardstore/` | SQL and the database file | downloading, deciding when to update |
 | `internal/render/` | tables for a result | calculations: add a field to the result instead |
 | `internal/styles/` | every `lipgloss.NewStyle()` call | anything else |
 | `internal/config/` | settings that belong in the config file or environment | reading command-line flags |

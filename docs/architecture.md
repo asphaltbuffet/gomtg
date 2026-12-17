@@ -1,6 +1,6 @@
 # Architecture
 
-This page describes the code as it is now. [design.md](design.md#architecture) describes where it is going, including the packages for decklists and card data.
+This page describes the code as it is now. [design.md](design.md#architecture) describes where it is going, including the packages for decklists.
 
 ## Layers
 
@@ -19,13 +19,26 @@ internal/cli ◄─────────────────────�
    └── otherwise: internal/render ──► internal/styles
 ```
 
+Card data takes a separate path:
+
+```
+internal/app ──► internal/scryfall     download and read Scryfall's file
+     │                  │
+     │             Card, Printing      (internal/card)
+     │                  ▼
+     └─────────► internal/cardstore    SQLite database
+```
+
 | Package | Responsibility |
 |---|---|
 | `cmd` | One file per command. Reads flags, calls `app`, hands the result to the output writer. |
-| `internal/app` | The layer between commands and analyses. `App` holds the config, and will own the card lookups. |
+| `internal/app` | The layer between commands and the rest. `App` holds the config and the Scryfall client, and runs the sync. |
 | `internal/analysis` | Pure functions: options in, a result struct or an error out. |
-| `internal/render` | Draws a result struct as a terminal table. |
-| `internal/cli` | Gets the config from the context, and writes results as a table or JSON. |
+| `internal/card` | The Card and Printing types, and the form of a name used for lookups. |
+| `internal/scryfall` | Downloads Scryfall's bulk file and turns each line into a Card and a Printing. The only package that knows the file format. |
+| `internal/cardstore` | Writes the SQLite card database, and looks Cards up in it. |
+| `internal/render` | Draws a result struct as text or a terminal table. |
+| `internal/cli` | Gets the config from the context, writes results as a table or JSON, and shows download progress. |
 | `internal/config` | Finds, reads and decodes the settings. |
 | `internal/styles` | The only place where terminal styles are defined. |
 
@@ -37,6 +50,17 @@ internal/cli ◄─────────────────────�
 4. `analysis.Odds` checks the numbers, works out how many cards have been seen, and returns an `OddsResult`.
 5. `OutputWriter.Result` encodes that struct as JSON, or calls `render.Odds` to draw it.
 6. An error from any step goes back to `main`, which exits with code 1. Cobra prints the message to stderr.
+
+## What happens when `sync` runs
+
+1. `App.Sync` opens the database. One that is missing, damaged, or has another schema version counts as no database. With `--force` this step is skipped.
+2. If the data is at most `max_data_age` days old, it returns the status `fresh` without using the network.
+3. `scryfall.Client` asks for the date of the latest file. If the database already has it, the status is `unchanged`.
+4. `cardstore.Create` starts a new database in a temporary file next to the old one.
+5. The file is downloaded, unpacked, read and stored one line at a time, so it is never in memory as a whole. A line that cannot be read is counted and skipped.
+6. If more than 1% of the lines were skipped, the sync fails. Otherwise `Builder.Finish` settles shared names, flushes the file to disk, and renames it over the old database.
+
+Every failure, and Ctrl-C, deletes the temporary file and leaves the old database alone.
 
 ## Patterns
 
