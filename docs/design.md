@@ -52,7 +52,7 @@ Formats are chosen with `--format`, not with separate commands.
 - Accepts plain-text exports from Moxfield, Archidekt, Arena, and MTGO.
 - The commander is the first match of: `--commander` (repeatable for a pair); a `Commander` section header; line 1 if it can be a commander, plus line 2 if the two can be paired, with a note on stderr. If none is found, `check` fails and other commands warn and treat every card as library.
 
-- Sections: a `Commander`, `Deck`, `Sideboard`, or `Maybeboard` header (case ignored, trailing colon optional) sets the section. A `SB:` prefix puts one line in the sideboard. In a file with no headers at all, the first blank line after main-deck cards starts the sideboard. Maybeboard cards, and cards under any other header that ends in a colon, are dropped.
+- Sections: a `Commander`, `Deck`, `Sideboard`, or `Maybeboard` header (case ignored, trailing colon optional) sets the section. A `SB:` prefix puts one line in the sideboard. In a file with no headers at all, the first blank line after main-deck cards starts the sideboard. Maybeboard cards, and cards under any other header that ends in a colon, are dropped. A warning on stderr says how many cards each dropped header hid, and how many cards a blank line moved to the sideboard.
 - A card line is `[quantity[x]] name [(SET) [collector number]] [*F*|*E*|#foil|(foil)]`. No quantity means 1. Set, collector number, and foil mark are read and kept, but only `price` uses them. Comment lines start with `//` or `#`.
 - A line with a quantity below 1 or no name is skipped, with one warning that lists the line numbers. A file with no cards fails.
 

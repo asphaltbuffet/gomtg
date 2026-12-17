@@ -129,7 +129,7 @@ func TestCurveCmd_WarnsAboutStaleData(t *testing.T) {
 	_, stderr, err := runCurve(t, source, curveDeck)
 
 	require.NoError(t, err)
-	assert.Contains(t, stderr, "card data is 30 days old")
+	assert.Contains(t, stderr, "card data is more than 30 days old")
 	assert.Contains(t, stderr, "gomtg sync")
 }
 
@@ -155,3 +155,26 @@ func TestCurveCmd_Errors(t *testing.T) {
 }
 
 func writeFile(path, content string) error { return os.WriteFile(path, []byte(content), 0o600) }
+
+func TestCurveCmd_StaleMessageNeverContradictsItself(t *testing.T) {
+	source := syncedSource(t, time.Now().Add(-30*24*time.Hour-12*time.Hour))
+	t.Setenv("GOMTG_MAX_DATA_AGE", "30")
+
+	_, stderr, err := runCurve(t, source, curveDeck)
+
+	require.NoError(t, err)
+	assert.Contains(t, stderr, "card data is more than 30 days old (limit 30)")
+}
+
+func TestCurveCmd_WarnsAboutCardsLeftOut(t *testing.T) {
+	source := syncedSource(t, time.Now())
+
+	_, stderr, err := runCurve(t, source, "1 Storm Crow\nLands:\n4 Command Tower\n")
+	require.NoError(t, err)
+	assert.Contains(t, stderr, `ignored 4 cards under the header "Lands:"`)
+
+	_, stderr, err = runCurve(t, source, "1 Storm Crow\n\n4 Command Tower\n")
+	require.NoError(t, err)
+	assert.Contains(t, stderr, "a blank line started the sideboard")
+	assert.Contains(t, stderr, "4 cards after it are not counted")
+}

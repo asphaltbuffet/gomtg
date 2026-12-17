@@ -168,3 +168,30 @@ func TestParse_WindowsExport(t *testing.T) {
 	assert.Equal(t, []string{"Atraxa/SectionCommander", "Sol Ring/SectionMain"}, placed(dl))
 	assert.Equal(t, deck.FinishFoil, dl.Entries[1].Finish)
 }
+
+func TestParse_NameThatStartsWithX(t *testing.T) {
+	dl := parse(t, "1 X Marks the Spot\n4x Lightning Bolt\n")
+
+	require.Len(t, dl.Entries, 2)
+	assert.Equal(t, "X Marks the Spot", dl.Entries[0].Name)
+	assert.Equal(t, 1, dl.Entries[0].Quantity)
+	assert.Equal(t, "Lightning Bolt", dl.Entries[1].Name)
+	assert.Equal(t, 4, dl.Entries[1].Quantity)
+}
+
+func TestParse_ReportsCardsDroppedUnderUnknownHeaders(t *testing.T) {
+	dl := parse(t, "1 Island\nLands:\n10 Swamp\n2 Forest\nNotes:\nMaybeboard\n1 Sol Ring\n")
+
+	assert.Equal(t, []string{"Island/SectionMain"}, placed(dl))
+	assert.Equal(t, []deck.Dropped{{Header: "Lands", Cards: 12}}, dl.Dropped)
+}
+
+func TestParse_ReportsCardsMovedToTheSideboardByABlankLine(t *testing.T) {
+	dl := parse(t, "4 Lightning Bolt\n\n24 Mountain\n1 Island\n")
+
+	assert.Equal(t, 25, dl.BlankSideboard)
+
+	headed := parse(t, "Deck\n4 Lightning Bolt\n\nSideboard\n2 Pithing Needle\n")
+	assert.Zero(t, headed.BlankSideboard)
+	assert.Empty(t, headed.Dropped)
+}

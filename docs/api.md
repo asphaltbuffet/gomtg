@@ -95,8 +95,8 @@ gomtg curve [file]
 
 - Main-deck cards and Commanders are counted. A Commander comes from a `Commander` header in the decklist. Lands (a front face with the Land type), the Sideboard, and Maybeboard cards are not. A Land MDFC counts as a spell.
 - A card's mana value is the one Scryfall gives the whole card, rounded down. Everything from 7 up is in the last bucket.
-- Card data is downloaded first if there is none. Data older than `max_data_age` days only causes a warning on stderr; run `gomtg sync` to update it. `--quiet` hides warnings and progress.
-- Names that no Card has are left out of every count, listed in a warning, and returned in `unrecognized`. Lines that cannot be read are skipped with a warning. Neither changes the exit code.
+- Card data is downloaded first if there is none. Data more than `max_data_age` days old only causes a warning on stderr; run `gomtg sync` to update it. `--quiet` hides warnings and progress.
+- Names that no Card has are left out of every count, listed in a warning, and returned in `unrecognized`. Lines that cannot be read are skipped with a warning. Cards under a header the parser does not know (such as `Lands:`), and cards that a blank line moved to the sideboard in a file without headers, are not counted and are named in a warning. Neither changes the exit code.
 
 ### JSON result
 

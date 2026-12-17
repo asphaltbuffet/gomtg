@@ -50,14 +50,26 @@ type Entry struct {
 	Line      int // starting at 1
 }
 
+// Dropped counts the copies left out under one unrecognized header.
+type Dropped struct {
+	Header string // without the colon
+	Cards  int
+}
+
 // Decklist is the text of a Deck, split into its cards.
 type Decklist struct {
 	Entries []Entry
 	Skipped []int // numbers of the lines that could not be read
+
+	// Dropped lists the cards left out under headers that are not recognized.
+	Dropped []Dropped
+
+	// BlankSideboard is how many copies a blank line moved into the sideboard.
+	BlankSideboard int
 }
 
 var (
-	quantityRE = regexp.MustCompile(`^(\d+)\s*[xX]?\s+(\S.*)$`)
+	quantityRE = regexp.MustCompile(`^(\d+)[xX]?\s+(\S.*)$`)
 	finishRE   = regexp.MustCompile(`(?i)\s+(\*[fe]\*|#foil|\(foil\))$`)
 	printingRE = regexp.MustCompile(`^(.+?)\s+\(([A-Za-z0-9]{2,6})\)(?:\s+(\S+))?$`)
 	sbPrefixRE = regexp.MustCompile(`(?i)^SB:\s*(\S.*)$`)
@@ -70,58 +82,100 @@ func Parse(r io.Reader) (*Decklist, error) {
 		return nil, fmt.Errorf("reading the decklist: %w", err)
 	}
 
-	// Blank lines only divide the sideboard from the main deck in a file without headers.
-	hasHeaders := slices.ContainsFunc(lines, func(l string) bool {
-		_, ok := header(l)
-		return ok
-	})
-
-	dl := &Decklist{}
-	section := SectionMain
-
-	for i, line := range lines {
-		number := i + 1
-
-		switch {
-		case line == "":
-			if !hasHeaders && section == SectionMain && len(dl.Entries) > 0 {
-				section = SectionSideboard
-			}
-
-			continue
-		case strings.HasPrefix(line, "//") || strings.HasPrefix(line, "#"):
-			continue
-		}
-
-		if s, ok := header(line); ok {
-			section = s
-			continue
-		}
-
-		lineSection := section
-		if m := sbPrefixRE.FindStringSubmatch(line); m != nil {
-			lineSection, line = SectionSideboard, m[1]
-		}
-
-		e, ok := parseCard(line)
-		if !ok {
-			dl.Skipped = append(dl.Skipped, number)
-			continue
-		}
-
-		if lineSection == sectionIgnored {
-			continue
-		}
-
-		e.Section, e.Line = lineSection, number
-		dl.Entries = append(dl.Entries, e)
+	p := &parser{
+		dl:      &Decklist{},
+		section: SectionMain,
+		dropped: -1,
+		// Blank lines only divide the sideboard from the main deck in a file without headers.
+		hasHeaders: slices.ContainsFunc(lines, func(l string) bool {
+			_, ok := header(l)
+			return ok
+		}),
 	}
 
-	if len(dl.Entries) == 0 {
+	for i, line := range lines {
+		p.line(i+1, line)
+	}
+
+	if len(p.dl.Entries) == 0 {
 		return nil, ErrNoCards
 	}
 
-	return dl, nil
+	return p.dl, nil
+}
+
+// parser holds what is known while reading a Decklist line by line.
+type parser struct {
+	dl         *Decklist
+	hasHeaders bool
+	section    Section // where the next card goes
+	unknown    string  // the unrecognized header that section comes from, if any
+	dropped    int     // the place of unknown in dl.Dropped, or -1 before a card was dropped
+	blankSplit bool    // a blank line started the sideboard
+}
+
+func (p *parser) line(number int, line string) {
+	switch {
+	case line == "":
+		if !p.hasHeaders && p.section == SectionMain && len(p.dl.Entries) > 0 {
+			p.section, p.blankSplit = SectionSideboard, true
+		}
+	case strings.HasPrefix(line, "//") || strings.HasPrefix(line, "#"):
+	default:
+		if s, ok := header(line); ok {
+			p.startSection(s, line)
+			return
+		}
+
+		p.card(number, line)
+	}
+}
+
+func (p *parser) startSection(s Section, line string) {
+	p.section, p.dropped, p.unknown = s, -1, ""
+
+	if isLabel(line) {
+		p.unknown = strings.TrimSpace(strings.TrimSuffix(line, ":"))
+	}
+}
+
+func (p *parser) card(number int, line string) {
+	section, prefixed := p.section, false
+	if m := sbPrefixRE.FindStringSubmatch(line); m != nil {
+		section, line, prefixed = SectionSideboard, m[1], true
+	}
+
+	e, ok := parseCard(line)
+	if !ok {
+		p.dl.Skipped = append(p.dl.Skipped, number)
+		return
+	}
+
+	switch {
+	case section == sectionIgnored:
+		p.drop(e)
+		return
+	case p.blankSplit && !prefixed && section == SectionSideboard:
+		p.dl.BlankSideboard += e.Quantity
+	}
+
+	e.Section, e.Line = section, number
+	p.dl.Entries = append(p.dl.Entries, e)
+}
+
+// drop counts a card that is left out. Only cards under unrecognized headers are
+// reported, because a maybeboard is left out on purpose.
+func (p *parser) drop(e Entry) {
+	if p.unknown == "" {
+		return
+	}
+
+	if p.dropped < 0 {
+		p.dl.Dropped = append(p.dl.Dropped, Dropped{Header: p.unknown})
+		p.dropped = len(p.dl.Dropped) - 1
+	}
+
+	p.dl.Dropped[p.dropped].Cards += e.Quantity
 }
 
 // readLines returns the trimmed lines, without a byte order mark.
@@ -151,11 +205,17 @@ func header(line string) (Section, bool) {
 		return sectionIgnored, true
 	}
 
-	if strings.HasSuffix(line, ":") && !unicode.IsDigit([]rune(line)[0]) {
+	if isLabel(line) {
 		return sectionIgnored, true
 	}
 
 	return 0, false
+}
+
+// isLabel reports whether line looks like a header of a kind that is not recognized: it
+// ends with a colon and does not start with a quantity.
+func isLabel(line string) bool {
+	return strings.HasSuffix(line, ":") && !unicode.IsDigit([]rune(line)[0])
 }
 
 // parseCard reads a card line such as "4x Sol Ring (C21) 263 *F*".

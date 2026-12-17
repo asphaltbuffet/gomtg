@@ -56,9 +56,7 @@ max_data_age setting, a warning says so; use "gomtg sync" to update it.`,
 
 			out := cli.NewOutputWriterFromConfig(cmd.OutOrStdout(), cmd.ErrOrStderr(), a.Config())
 
-			if len(list.Skipped) > 0 {
-				out.Warn(skippedLinesWarning(list.Skipped))
-			}
+			warnAboutDecklist(out, list)
 
 			cards, err := a.OpenCards(cmd.Context(), out.DownloadProgress("card data"))
 			if err != nil {
@@ -67,7 +65,7 @@ max_data_age setting, a warning says so; use "gomtg sync" to update it.`,
 			defer cards.Close()
 
 			if cards.Stale {
-				out.Warn(fmt.Sprintf("card data is %d days old (limit %d); run gomtg sync to update it",
+				out.Warn(fmt.Sprintf("card data is more than %d days old (limit %d); run gomtg sync to update it",
 					cards.AgeDays, a.Config().MaxDataAge))
 			}
 
@@ -82,6 +80,24 @@ max_data_age setting, a warning says so; use "gomtg sync" to update it.`,
 
 			return out.Result(res, func(w io.Writer) error { return render.Curve(w, res) })
 		},
+	}
+}
+
+// warnAboutDecklist says what the parser left out or could not read.
+func warnAboutDecklist(out *cli.OutputWriter, list *deck.Decklist) {
+	if len(list.Skipped) > 0 {
+		out.Warn(skippedLinesWarning(list.Skipped))
+	}
+
+	for _, d := range list.Dropped {
+		out.Warn(fmt.Sprintf("ignored %d cards under the header %q; they are not counted", d.Cards, d.Header+":"))
+	}
+
+	if list.BlankSideboard > 0 {
+		out.Warn(fmt.Sprintf(
+			"a blank line started the sideboard, so %d cards after it are not counted; add a Deck header above the cards to count them",
+			list.BlankSideboard,
+		))
 	}
 }
 
