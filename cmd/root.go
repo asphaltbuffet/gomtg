@@ -70,7 +70,7 @@ func newRootCmd(source app.CardSource) *cobra.Command {
 
 	open := func(ctx context.Context) (*app.App, error) { return newApp(ctx, source) }
 
-	rootCmd.AddCommand(newOddsCmd(open), newSyncCmd(open))
+	rootCmd.AddCommand(newCurveCmd(open), newOddsCmd(open), newSyncCmd(open))
 
 	return rootCmd
 }
