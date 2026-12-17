@@ -59,6 +59,15 @@ func (w *OutputWriter) Warn(msg string) {
 	fmt.Fprintln(w.err, "Warning: "+msg)
 }
 
+// Note prints a note to stderr (suppressed in quiet mode). A note tells the user
+// something that was decided for them; a warning says something may be wrong.
+func (w *OutputWriter) Note(msg string) {
+	if w.quietMode {
+		return
+	}
+	fmt.Fprintln(w.err, "Note: "+msg)
+}
+
 // JSON encodes v as JSON to stdout.
 func (w *OutputWriter) JSON(v any) error {
 	enc := json.NewEncoder(w.out)

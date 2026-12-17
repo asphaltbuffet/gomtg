@@ -7,12 +7,15 @@ import (
 	"github.com/asphaltbuffet/gomtg/internal/deck"
 )
 
-// Curve looks up the Cards of list and counts its spells by mana value.
-func (a *App) Curve(ctx context.Context, lookup CardLookup, list *deck.Decklist) (*analysis.CurveResult, error) {
-	resolved, err := Resolve(ctx, lookup, list)
+// Curve looks up the Cards of list, finds its Commanders, and counts its spells by mana
+// value. The messages are for stderr.
+func (a *App) Curve(
+	ctx context.Context, lookup CardLookup, list *deck.Decklist, opts DeckOptions,
+) (*analysis.CurveResult, Messages, error) {
+	d, err := a.OpenDeck(ctx, lookup, list, opts)
 	if err != nil {
-		return nil, err
+		return nil, Messages{}, err
 	}
 
-	return analysis.Curve(resolved), nil
+	return analysis.Curve(d.Resolved), d.Messages, nil
 }

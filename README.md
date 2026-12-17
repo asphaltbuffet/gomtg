@@ -20,7 +20,7 @@
 
 gomtg answers questions about a Magic deck from the terminal:
 
-- `curve` reads a decklist and shows its mana curve: spells at each mana value, the average, and the Land count. It downloads card data the first time.
+- `curve` reads a decklist and shows its mana curve: spells at each mana value, the average, and the Land count. It downloads card data the first time. `--format` and `--commander` pick the format and name the Commander; without them the Commander is found from a `Commander` header or the first lines.
 - `odds` works out the chance of drawing the cards you want by a given turn. It answers questions such as "do I see one of my 4 copies by turn 3?" or "how often do 37 lands give me at least 3 in my opening hand?" It needs only numbers: no decklist, card data or network connection.
 - `sync` downloads card data from [Scryfall](https://scryfall.com) into a local database, for the commands that read decklists.
 

@@ -14,3 +14,8 @@ type Resolved struct {
 	Main       []Slot
 	Sideboard  []Slot
 }
+
+// Library returns the slots of the cards a player draws from: the main deck. A
+// Commander is never in it, because it starts the game outside the Library, and neither
+// is the Sideboard. Every draw probability is computed over this.
+func (r *Resolved) Library() []Slot { return r.Main }

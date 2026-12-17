@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/asphaltbuffet/gomtg/internal/card"
+	"github.com/asphaltbuffet/gomtg/internal/format"
 )
 
 const layoutReversible = "reversible_card"
@@ -175,13 +176,15 @@ func (e *entry) convert() (*Entry, error) {
 func (e *entry) legalities() (map[string]card.Legality, error) {
 	out := make(map[string]card.Legality)
 
-	for _, format := range card.Formats() {
-		status, err := card.ParseLegality(e.Legalities[format])
+	for _, f := range format.Scryfall() {
+		key := f.String()
+
+		status, err := card.ParseLegality(e.Legalities[key])
 		if err != nil {
-			return nil, fmt.Errorf("%w in %s", err, format)
+			return nil, fmt.Errorf("%w in %s", err, key)
 		}
 		if status != card.NotLegal {
-			out[format] = status
+			out[key] = status
 		}
 	}
 

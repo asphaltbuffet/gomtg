@@ -25,8 +25,12 @@ A named set of rules for building a **Deck**: its size, how many copies of a **C
 _Avoid_: Output format (say table or JSON output), game mode
 
 **Commander**:
-One of the one or two **Cards** that lead a **Deck** and start the game outside the **Library**.
+One of the one or two **Cards** that lead a **Deck** and start the game outside the **Library**. A **Card** is the **Commander** because the **Deck** names it so; whether it may be one is a separate question, answered by its rules and the **Format**.
 _Avoid_: General
+
+**Pair**:
+Two **Commanders** that the rules let lead one **Deck** together, by any pairing mechanic: Partner, Partner with, Friends forever, Choose a Background, or Doctor's companion.
+_Avoid_: Partners, co-commanders
 
 **Library**:
 The cards a player draws from: the main deck minus any **Commander**. All draw odds are computed over the **Library**.

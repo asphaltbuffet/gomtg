@@ -55,6 +55,7 @@ func decode(v *viper.Viper) (*Config, error) {
 	if cfg.Format == "" { // an empty setting in the file means unset
 		cfg.Format = DefaultFormat
 	}
+
 	if cfg.MaxDataAge < 1 {
 		return nil, fmt.Errorf("max_data_age must be at least 1 day, got %d", cfg.MaxDataAge)
 	}

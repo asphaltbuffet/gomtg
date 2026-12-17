@@ -14,6 +14,7 @@ import (
 	"github.com/asphaltbuffet/gomtg/internal/analysis"
 	"github.com/asphaltbuffet/gomtg/internal/app/mocks"
 	"github.com/asphaltbuffet/gomtg/internal/apptesting"
+	"github.com/asphaltbuffet/gomtg/internal/format"
 )
 
 // curveDeck has 7 spells and 4 Lands that the fixture knows, one name that it does not,
@@ -177,4 +178,85 @@ func TestCurveCmd_WarnsAboutCardsLeftOut(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, stderr, "a blank line started the sideboard")
 	assert.Contains(t, stderr, "4 cards after it are not counted")
+}
+
+// commanderDeck has a legendary creature on line 1, which the fixture knows.
+const commanderDeck = "1 Tinybones, Trinket Thief\n1 Lightning Bolt\n1 Arcane Signet\n4 Command Tower\n"
+
+func TestCurveCmd_AssumesTheCommander(t *testing.T) {
+	source := syncedSource(t, time.Now())
+
+	stdout, stderr, err := runCurve(t, source, commanderDeck, "--json", "--format", "commander")
+
+	require.NoError(t, err)
+	assert.Contains(t, stderr, "assumed the Commander is Tinybones, Trinket Thief")
+
+	var res analysis.CurveResult
+	require.NoError(t, json.Unmarshal([]byte(stdout), &res))
+	assert.Equal(t, []string{"Tinybones, Trinket Thief"}, res.Commanders)
+}
+
+func TestCurveCmd_CommanderFlagWithACommaInTheName(t *testing.T) {
+	source := syncedSource(t, time.Now())
+	deckText := "1 Lightning Bolt\n1 Tinybones, Trinket Thief\n"
+
+	stdout, stderr, err := runCurve(t, source, deckText, "--json", "--format", "commander",
+		"--commander", "Tinybones, Trinket Thief")
+
+	require.NoError(t, err)
+	assert.NotContains(t, stderr, "assumed")
+
+	var res analysis.CurveResult
+	require.NoError(t, json.Unmarshal([]byte(stdout), &res))
+	assert.Equal(t, []string{"Tinybones, Trinket Thief"}, res.Commanders)
+}
+
+func TestCurveCmd_CommanderFlagNotInTheDeckFails(t *testing.T) {
+	source := syncedSource(t, time.Now())
+
+	_, _, err := runCurve(t, source, commanderDeck, "--format", "commander", "--commander", "Black Lotus")
+
+	require.ErrorIs(t, err, analysis.ErrCommanderNotInDeck)
+}
+
+func TestCurveCmd_UnknownFormatFailsBeforeDownloading(t *testing.T) {
+	setDefaultConfig(t, "")
+	source := mocks.NewMockCardSource(t) // any call to it fails the test
+
+	_, _, err := runCurve(t, source, commanderDeck, "--format", "modren")
+
+	require.ErrorIs(t, err, format.ErrUnknown)
+	require.ErrorContains(t, err, "modren")
+}
+
+func TestCurveCmd_WarnsWhenNoCommanderIsFound(t *testing.T) {
+	source := syncedSource(t, time.Now())
+
+	_, stderr, err := runCurve(t, source, "1 Lightning Bolt\n1 Storm Crow\n", "--format", "commander")
+
+	require.NoError(t, err)
+	assert.Contains(t, stderr, "Warning: no Commander found")
+}
+
+func TestCurveCmd_SuggestsTheFormat(t *testing.T) {
+	source := syncedSource(t, time.Now())
+	deckText := "1 Tinybones, Trinket Thief\n98 Command Tower\n"
+
+	_, stderr, err := runCurve(t, source, deckText)
+
+	require.NoError(t, err)
+	assert.Contains(t, stderr, "Note: this deck looks like a Commander deck; use --format commander")
+}
+
+func TestCurveCmd_ExplicitFormatAndQuietSilenceTheNotes(t *testing.T) {
+	source := syncedSource(t, time.Now())
+	deckText := "1 Tinybones, Trinket Thief\n98 Command Tower\n"
+
+	_, stderr, err := runCurve(t, source, deckText, "--format", "standard")
+	require.NoError(t, err)
+	assert.NotContains(t, stderr, "Commander deck")
+
+	_, stderr, err = runCurve(t, source, deckText, "--quiet")
+	require.NoError(t, err)
+	assert.Empty(t, stderr)
 }

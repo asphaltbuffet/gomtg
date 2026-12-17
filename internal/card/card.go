@@ -2,14 +2,6 @@ package card
 
 import "time"
 
-// Formats returns the names of the Formats whose legality is known.
-func Formats() []string {
-	return []string{
-		"brawl", "commander", "legacy", "modern", "pauper",
-		"pioneer", "standard", "standardbrawl", "vintage",
-	}
-}
-
 // Card is a distinct Magic card as defined by its rules.
 type Card struct {
 	ID            string // Scryfall's oracle ID
