@@ -18,7 +18,7 @@
 
 ## Description
 
-gomtg answers questions about a Magic deck from the terminal. Three commands exist today:
+gomtg answers questions about a Magic deck from the terminal:
 
 - `curve` reads a decklist and shows its mana curve: spells at each mana value, the average, and the Land count. It downloads card data the first time.
 - `odds` works out the chance of drawing the cards you want by a given turn. It answers questions such as "do I see one of my 4 copies by turn 3?" or "how often do 37 lands give me at least 3 in my opening hand?" It needs only numbers: no decklist, card data or network connection.

@@ -54,7 +54,7 @@ Formats are chosen with `--format`, not with separate commands.
 
 - Sections: a `Commander`, `Deck`, `Sideboard`, or `Maybeboard` header (case ignored, trailing colon optional) sets the section. A `SB:` prefix puts one line in the sideboard. In a file with no headers at all, the first blank line after main-deck cards starts the sideboard. Maybeboard cards, and cards under any other header that ends in a colon, are dropped. A warning on stderr says how many cards each dropped header hid, and how many cards a blank line moved to the sideboard.
 - A card line is `[quantity[x]] name [(SET) [collector number]] [*F*|*E*|#foil|(foil)]`. No quantity means 1. Set, collector number, and foil mark are read and kept, but only `price` uses them. Comment lines start with `//` or `#`.
-- A line with a quantity below 1 or no name is skipped, with one warning that lists the line numbers. A file with no cards fails.
+- A line with a quantity of 0 or less, or with no card name, is skipped, with one warning that lists the line numbers. A file with no cards fails.
 
 ## Lands and mana
 

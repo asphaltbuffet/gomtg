@@ -58,50 +58,12 @@ func Curve(d *deck.Resolved) *CurveResult {
 		res.Curve[i].ManaValue = i
 	}
 
-	var (
-		total   float64
-		missing = make(map[string]int) // by name key, to a position in res.Unrecognized
-	)
-
-	count := func(slots []deck.Slot, commander bool) {
-		for _, s := range slots {
-			q := s.Entry.Quantity
-			res.Total += q
-
-			if s.Card == nil {
-				key := card.NameKey(s.Entry.Name)
-				if i, ok := missing[key]; ok {
-					res.Unrecognized[i].Count += q
-				} else {
-					missing[key] = len(res.Unrecognized)
-					res.Unrecognized = append(res.Unrecognized, Unrecognized{Name: s.Entry.Name, Count: q})
-				}
-
-				continue
-			}
-
-			res.Resolved += q
-
-			if commander {
-				res.Commanders = append(res.Commanders, s.Card.Name)
-			}
-
-			if isLand(s.Card) {
-				res.Lands += q
-				continue
-			}
-
-			res.Spells += q
-			total += s.Card.ManaValue * float64(q)
-			res.Curve[bucket(s.Card.ManaValue)].Count += q
-		}
-	}
-
-	count(d.Commanders, true)
-	count(d.Main, false)
+	t := &tally{res: res, missing: make(map[string]int)}
+	t.slots(d.Commanders, true)
+	t.slots(d.Main, false)
 
 	if res.Spells > 0 {
-		avg := total / float64(res.Spells)
+		avg := t.manaValue / float64(res.Spells)
 		res.AverageManaValue = &avg
 
 		for i := range res.Curve {
@@ -110,6 +72,57 @@ func Curve(d *deck.Resolved) *CurveResult {
 	}
 
 	return res
+}
+
+// tally adds slots to a CurveResult and keeps the sum of their mana values.
+type tally struct {
+	res       *CurveResult
+	manaValue float64        // sum over every spell copy
+	missing   map[string]int // name key to a position in res.Unrecognized
+}
+
+// slots adds every slot in ss to the result.
+func (t *tally) slots(ss []deck.Slot, commander bool) {
+	for _, s := range ss {
+		t.res.Total += s.Entry.Quantity
+
+		if s.Card == nil {
+			t.unrecognized(s.Entry)
+			continue
+		}
+
+		t.res.Resolved += s.Entry.Quantity
+
+		if commander {
+			t.res.Commanders = append(t.res.Commanders, s.Card.Name)
+		}
+
+		t.card(s.Card, s.Entry.Quantity)
+	}
+}
+
+// unrecognized records e, adding to the count if the same name was already seen.
+func (t *tally) unrecognized(e deck.Entry) {
+	key := card.NameKey(e.Name)
+	if i, ok := t.missing[key]; ok {
+		t.res.Unrecognized[i].Count += e.Quantity
+		return
+	}
+
+	t.missing[key] = len(t.res.Unrecognized)
+	t.res.Unrecognized = append(t.res.Unrecognized, Unrecognized{Name: e.Name, Count: e.Quantity})
+}
+
+// card counts q copies of c as Lands or as spells in the curve.
+func (t *tally) card(c *card.Card, q int) {
+	if isLand(c) {
+		t.res.Lands += q
+		return
+	}
+
+	t.res.Spells += q
+	t.manaValue += c.ManaValue * float64(q)
+	t.res.Curve[bucket(c.ManaValue)].Count += q
 }
 
 // bucket returns the position of mana value mv in the curve.

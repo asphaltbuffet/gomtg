@@ -30,33 +30,36 @@ func TestOpenInput(t *testing.T) {
 		return string(b), nil
 	}
 
-	t.Run("a path is a file", func(t *testing.T) {
-		got, err := read(t, file, true)
-		require.NoError(t, err)
-		assert.Equal(t, "from file", got)
-	})
+	tests := []struct {
+		name     string
+		path     string
+		terminal bool
+		want     string
+		wantErr  error
+		errText  string
+	}{
+		{name: "a path is a file", path: file, terminal: true, want: "from file"},
+		{name: "a dash is stdin, even on a terminal", path: "-", terminal: true, want: "from stdin"},
+		{name: "no path reads piped stdin", want: "from stdin"},
+		{name: "no path on a terminal is an error", terminal: true, wantErr: ErrNoInput},
+		{name: "a missing file", path: filepath.Join(t.TempDir(), "nope.txt"), errText: "reading decklist"},
+	}
 
-	t.Run("a dash is stdin, even on a terminal", func(t *testing.T) {
-		got, err := read(t, "-", true)
-		require.NoError(t, err)
-		assert.Equal(t, "from stdin", got)
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := read(t, tt.path, tt.terminal)
 
-	t.Run("no path reads piped stdin", func(t *testing.T) {
-		got, err := read(t, "", false)
-		require.NoError(t, err)
-		assert.Equal(t, "from stdin", got)
-	})
-
-	t.Run("no path on a terminal is an error", func(t *testing.T) {
-		_, err := read(t, "", true)
-		require.ErrorIs(t, err, ErrNoInput)
-	})
-
-	t.Run("a missing file", func(t *testing.T) {
-		_, err := read(t, filepath.Join(t.TempDir(), "nope.txt"), false)
-		require.ErrorContains(t, err, "reading decklist")
-	})
+			switch {
+			case tt.wantErr != nil:
+				require.ErrorIs(t, err, tt.wantErr)
+			case tt.errText != "":
+				require.ErrorContains(t, err, tt.errText)
+			default:
+				require.NoError(t, err)
+				assert.Equal(t, tt.want, got)
+			}
+		})
+	}
 }
 
 func TestIsTerminal_ReaderIsNotAFile(t *testing.T) {

@@ -23,7 +23,7 @@ func missing(name string, quantity int) deck.Slot {
 	return deck.Slot{Entry: deck.Entry{Name: name, Quantity: quantity}}
 }
 
-func counts(res *analysis.CurveResult) []int {
+func bucketCounts(res *analysis.CurveResult) []int {
 	out := make([]int, len(res.Curve))
 	for i, b := range res.Curve {
 		out[i] = b.Count
@@ -43,7 +43,7 @@ func TestCurve_Buckets(t *testing.T) {
 	}})
 
 	require.Len(t, res.Curve, 8)
-	assert.Equal(t, []int{1, 4, 2, 0, 0, 0, 0, 3}, counts(res))
+	assert.Equal(t, []int{1, 4, 2, 0, 0, 0, 0, 3}, bucketCounts(res))
 
 	for i, b := range res.Curve {
 		assert.Equal(t, i, b.ManaValue)
@@ -66,7 +66,7 @@ func TestCurve_LandsAreNotSpells(t *testing.T) {
 
 	assert.Equal(t, 22, res.Lands)
 	assert.Equal(t, 2, res.Spells)
-	assert.Equal(t, []int{1, 1, 0, 0, 0, 0, 0, 0}, counts(res))
+	assert.Equal(t, []int{1, 1, 0, 0, 0, 0, 0, 0}, bucketCounts(res))
 }
 
 func TestCurve_LandMDFCIsASpell(t *testing.T) {
@@ -95,7 +95,7 @@ func TestCurve_CommandersCountSideboardDoesNot(t *testing.T) {
 
 	assert.Equal(t, []string{"Atraxa"}, res.Commanders)
 	assert.Equal(t, 2, res.Spells)
-	assert.Equal(t, []int{0, 1, 0, 0, 1, 0, 0, 0}, counts(res))
+	assert.Equal(t, []int{0, 1, 0, 0, 1, 0, 0, 0}, bucketCounts(res))
 	assert.Equal(t, 2, res.Resolved)
 	assert.Equal(t, 3, res.Total)
 	assert.Equal(t, []analysis.Unrecognized{{Name: "Typo Commander", Count: 1}}, res.Unrecognized)

@@ -20,15 +20,35 @@ func OpenInput(path string, stdin io.Reader) (io.ReadCloser, error) {
 }
 
 func openInput(path string, stdin io.Reader, terminal bool) (io.ReadCloser, error) {
-	switch {
-	case path == "-":
-		return io.NopCloser(stdin), nil
-	case path == "" && terminal:
-		return nil, ErrNoInput
-	case path == "":
+	useStdin, err := readsStdin(path, terminal)
+	if err != nil {
+		return nil, err
+	}
+
+	if useStdin {
 		return io.NopCloser(stdin), nil
 	}
 
+	return openFile(path)
+}
+
+// readsStdin reports whether the decklist comes from stdin. An empty path on a
+// terminal is ErrNoInput. This is the only place that decides it.
+func readsStdin(path string, terminal bool) (bool, error) {
+	switch {
+	case path == "-":
+		return true, nil
+	case path != "":
+		return false, nil
+	case terminal:
+		return false, ErrNoInput
+	default:
+		return true, nil
+	}
+}
+
+// openFile opens the decklist at path.
+func openFile(path string) (io.ReadCloser, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, fmt.Errorf("reading decklist: %w", err)
