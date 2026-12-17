@@ -70,7 +70,7 @@ func newRootCmd(client *scryfall.Client) *cobra.Command {
 
 	open := func(ctx context.Context) (*app.App, error) { return newApp(ctx, client) }
 
-	rootCmd.AddCommand(newOddsCmd(open))
+	rootCmd.AddCommand(newOddsCmd(open), newSyncCmd(open))
 
 	return rootCmd
 }
