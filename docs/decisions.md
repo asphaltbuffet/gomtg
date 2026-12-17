@@ -80,3 +80,17 @@ The dev shell, `mise run mod-tidy` and CI all use the flake's build. Different v
 ### Real code in tests, hand-written fakes when needed
 
 Tests run real commands and real config loading. Where an internal interface needs a stand-in, the project prefers a hand-written fake, and keeps generated mocks for external dependencies.
+
+## Curve
+
+### A card's mana value is the stored one for every layout
+
+Scryfall's mana value is the rules value of the whole card. A split card such as Fire // Ice has 4, though a player pays 2 for either half, and an adventure has the creature's value. `curve` uses it as it is, so a split card reads high. Using the front face's cost fixes that, but needs mana cost parsing in `analysis`, so it waits for a use that needs it.
+
+### Commanders are in the curve and not in the Library
+
+A Commander is cast every game, so leaving it out would make a deck with an expensive Commander look cheaper than it plays. Draw odds are over the Library, so they leave it out.
+
+### Names that no Card has do not fail the command
+
+A curve of the cards that were found is still useful, and the result says how many were found, in `resolved` and `total`. The names are in `unrecognized`, so a script sees them without reading stderr.

@@ -84,6 +84,33 @@ $ for lands in 35 36 37 38; do
 
 Chances in JSON run from 0 to 1 and are not rounded.
 
+### Is my mana curve right?
+
+```console
+$ gomtg curve deck.txt
+┌────┬────────┬───────┬───────────┐
+│ MV │ Spells │ Share │           │
+├────┼────────┼───────┼───────────┤
+│ 0  │ 0      │ 0.0%  │           │
+│ 1  │ 1      │ 14.3% │ ███       │
+│ 2  │ 3      │ 42.9% │ █████████ │
+│ 3  │ 0      │ 0.0%  │           │
+│ 4  │ 2      │ 28.6% │ ██████    │
+│ 5  │ 1      │ 14.3% │ ███       │
+│ 6  │ 0      │ 0.0%  │           │
+│ 7+ │ 0      │ 0.0%  │           │
+└────┴────────┴───────┴───────────┘
+Spells: 7, average mana value 2.86
+Lands: 4
+Cards found: 11 of 12
+```
+
+Export the deck as text from Moxfield, Archidekt, Arena, or MTGO, and give `curve` the file, or pipe it in (`pbpaste | gomtg curve`). The first run downloads card data, about 600 MiB, with progress on stderr.
+
+- Commanders are counted, because you cast them every game. Lands and the sideboard are not.
+- "Cards found: 11 of 12" appears when a name is not recognized. A warning on stderr names it, for example a misspelling. `gomtg` never guesses at names, so fix the name in the decklist.
+- Split cards use Scryfall's mana value for the whole card, so Fire // Ice counts as 4, not 2.
+
 ## Card data
 
 `gomtg sync` downloads card data from Scryfall and builds a local database. The download is about 53 MiB, and the database takes about 54 MiB. `odds` does not need it.
