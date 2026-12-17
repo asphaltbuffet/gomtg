@@ -92,7 +92,7 @@ func (b *Builder) Add(ctx context.Context, c *card.Card, partial bool, p *card.P
 	}
 
 	for _, name := range flavorNames {
-		if err := b.addName(ctx, c.ID, name); err != nil {
+		if err := b.addName(ctx, c.ID, name, true); err != nil {
 			return fmt.Errorf("storing the name %q: %w", name, err)
 		}
 	}
@@ -180,7 +180,7 @@ func (b *Builder) start(ctx context.Context) error {
 		{&b.ins.face, "INSERT OR REPLACE INTO faces VALUES (?, ?, ?, ?, ?, ?, ?, ?)"},
 		{&b.ins.legality, "INSERT OR REPLACE INTO legalities VALUES (?, ?, ?)"},
 		{&b.ins.printing, "INSERT OR REPLACE INTO printings VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"},
-		{&b.ins.name, "INSERT OR IGNORE INTO names VALUES (?, ?)"},
+		{&b.ins.name, "INSERT OR IGNORE INTO names VALUES (?, ?, ?)"},
 	} {
 		//nolint:sqlclosecheck // closed with the transaction
 		*s.to, err = b.tx.PrepareContext(ctx, s.query)
@@ -217,7 +217,7 @@ func (b *Builder) addCard(ctx context.Context, c *card.Card) error {
 	}
 
 	for _, name := range []string{c.Name, c.Faces[0].Name} {
-		if err = b.addName(ctx, c.ID, name); err != nil {
+		if err = b.addName(ctx, c.ID, name, false); err != nil {
 			return err
 		}
 	}
@@ -225,8 +225,8 @@ func (b *Builder) addCard(ctx context.Context, c *card.Card) error {
 	return nil
 }
 
-func (b *Builder) addName(ctx context.Context, cardID, name string) error {
-	_, err := b.ins.name.ExecContext(ctx, card.NameKey(name), cardID)
+func (b *Builder) addName(ctx context.Context, cardID, name string, flavor bool) error {
+	_, err := b.ins.name.ExecContext(ctx, card.NameKey(name), cardID, flavor)
 
 	return err
 }

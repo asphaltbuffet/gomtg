@@ -55,7 +55,8 @@ CREATE TABLE printings (
 
 -- Every name that a Card can be found by, as made by card.NameKey.
 CREATE TABLE names (
-    key     TEXT NOT NULL,
-    card_id TEXT NOT NULL REFERENCES cards (id),
+    key     TEXT    NOT NULL,
+    card_id TEXT    NOT NULL REFERENCES cards (id),
+    flavor  INTEGER NOT NULL, -- 1 for a flavor name, 0 for a name of the Card itself
     PRIMARY KEY (key, card_id)
 ) WITHOUT ROWID;

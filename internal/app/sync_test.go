@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"context"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -159,6 +160,20 @@ func TestSync_AgeLimitComesFromTheConfig(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, app.SyncFresh, res.Status)
 	assert.Equal(t, 29, res.AgeDays)
+}
+
+// Some people write a huge number to mean "never".
+func TestSync_HugeAgeLimit(t *testing.T) {
+	a, server, _ := setup(t)
+	a.Config().MaxDataAge = math.MaxInt
+	server.UpdatedAt = time.Now().Add(-1000 * day)
+	_, err := sync(t, a, false)
+	require.NoError(t, err)
+
+	res, err := sync(t, a, false)
+
+	require.NoError(t, err)
+	assert.Equal(t, app.SyncFresh, res.Status)
 }
 
 func TestSync_RepairsADamagedDatabase(t *testing.T) {

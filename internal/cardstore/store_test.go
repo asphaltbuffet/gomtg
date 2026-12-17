@@ -161,6 +161,17 @@ func TestStore_SharedName(t *testing.T) {
 	}
 }
 
+func TestStore_RealNameBeatsFlavorName(t *testing.T) {
+	flavored := newEntry("flavored", "Old Card", "1999-01-01", "1").legal()
+	flavored.flavor = []string{"New Card"}
+	named := newEntry("named", "New Card", "2024-01-01", "9")
+
+	c, err := open(t, build(t, flavored, named)).Find(t.Context(), "New Card")
+
+	require.NoError(t, err)
+	assert.Equal(t, "named", c.ID, "even though the other one is older and legal")
+}
+
 func TestBuilder_CompleteDataWins(t *testing.T) {
 	complete := newEntry("c1", "Command Tower", "2011-01-01", "1")
 	complete.card.ProducedMana = "BGRUW"

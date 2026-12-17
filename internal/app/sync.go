@@ -80,7 +80,8 @@ func (a *App) Sync(ctx context.Context, opts SyncOptions) (*SyncResult, error) {
 		}
 	}
 
-	if old != nil && time.Since(old.DataDate) <= time.Duration(a.cfg.MaxDataAge)*day {
+	// Compared as days, because a huge limit does not fit in a Duration.
+	if old != nil && time.Since(old.DataDate).Hours()/day.Hours() <= float64(a.cfg.MaxDataAge) {
 		return newSyncResult(SyncFresh, *old, path), nil
 	}
 

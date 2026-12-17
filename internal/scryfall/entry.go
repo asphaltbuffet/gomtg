@@ -40,7 +40,7 @@ type face struct {
 }
 
 // entry is one line of the bulk file. The top level of a card has the same
-// fields as a face, which are read into Front.
+// fields as a face, which are read into the embedded one.
 type entry struct {
 	face
 
