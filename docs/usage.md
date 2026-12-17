@@ -93,8 +93,8 @@ $ gomtg sync
 Card data updated.
 
 Data from: 2026-12-16
-Cards:     35068
-Printings: 113033
+Cards:     35067
+Printings: 113032
 Skipped:   0
 Database:  /home/you/.local/share/gomtg/cards.db
 ```

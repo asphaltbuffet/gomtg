@@ -172,6 +172,18 @@ func TestSync_RepairsADamagedDatabase(t *testing.T) {
 	assert.Equal(t, app.SyncUpdated, res.Status)
 }
 
+func TestSync_RepairsHiddenDamage(t *testing.T) {
+	a, _, path := setup(t)
+	_, err := sync(t, a, false)
+	require.NoError(t, err)
+	apptesting.DamageDatabase(t, path)
+
+	res, err := sync(t, a, false)
+
+	require.NoError(t, err)
+	assert.Equal(t, app.SyncUpdated, res.Status, "not fresh, although the data is new")
+}
+
 func TestSync_SkipsAFewBadEntries(t *testing.T) {
 	a, server, _ := setup(t)
 	server.Lines = append([]string{"{", "{", "{", "{"}, server.Lines...)

@@ -126,6 +126,9 @@ func TestReader_LeavesOutWhatIsNotACard(t *testing.T) {
 		`{"layout":"front_card","name":"Inferno"}`,
 		`{"layout":"normal","name":"Undercity","type_line":"Dungeon — Undercity"}`,
 		`{"layout":"normal","name":"Wicked","type_line":"Token Enchantment — Aura Role"}`,
+		`{"layout":"reversible_card","name":"Mechtitan // Mechtitan","card_faces":[`+
+			`{"layout":"token","name":"Mechtitan","type_line":"Token Legendary Artifact Creature — Construct"},`+
+			`{"layout":"token","name":"Mechtitan","type_line":"Token Legendary Artifact Creature — Construct"}]}`,
 		``,
 	)
 

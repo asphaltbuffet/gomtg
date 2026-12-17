@@ -102,8 +102,8 @@ The database is `$XDG_DATA_HOME/gomtg/cards.db`, or `~/.local/share/gomtg/cards.
   "status": "updated",
   "data_date": "2026-12-16T22:06:39Z",
   "age_days": 0,
-  "cards": 35068,
-  "printings": 113033,
+  "cards": 35067,
+  "printings": 113032,
   "skipped": 0,
   "path": "/home/you/.local/share/gomtg/cards.db"
 }

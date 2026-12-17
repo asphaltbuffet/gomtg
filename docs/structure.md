@@ -16,6 +16,7 @@
 │   │   └── sync.go          decides whether to download, and rebuilds the database
 │   ├── apptesting/
 │   │   ├── apptesting.go    OpenApp, a test helper that builds a real App
+│   │   ├── database.go      damages a card database, to test repairs
 │   │   ├── scryfall.go      a stand-in for Scryfall's servers
 │   │   └── testdata/        a small bulk file with real entries
 │   ├── card/

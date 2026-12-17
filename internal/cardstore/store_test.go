@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/asphaltbuffet/gomtg/internal/apptesting"
 	"github.com/asphaltbuffet/gomtg/internal/card"
 	"github.com/asphaltbuffet/gomtg/internal/cardstore"
 )
@@ -246,7 +247,19 @@ func TestOpen_NoUsableDatabase(t *testing.T) {
 		},
 		"other schema version": func(t *testing.T, path string) {
 			t.Helper()
-			setVersion(t, path)
+			execute(t, path, "PRAGMA user_version = 9999")
+		},
+		"no details": func(t *testing.T, path string) {
+			t.Helper()
+			execute(t, path, "DELETE FROM info")
+		},
+		"no table for the details": func(t *testing.T, path string) {
+			t.Helper()
+			execute(t, path, "DROP TABLE info")
+		},
+		"unreadable date": func(t *testing.T, path string) {
+			t.Helper()
+			execute(t, path, "UPDATE info SET data_date = 'soon'")
 		},
 	}
 
@@ -263,15 +276,25 @@ func TestOpen_NoUsableDatabase(t *testing.T) {
 	}
 }
 
-// setVersion gives the database at path a schema version from the future.
-func setVersion(t *testing.T, path string) {
+// Damage to pages that Open does not read is found by Check.
+func TestStore_Check(t *testing.T) {
+	path := build(t, newEntry("c1", "Sol Ring", "1993-01-01", "1"))
+	require.NoError(t, open(t, path).Check(t.Context()))
+
+	apptesting.DamageDatabase(t, path)
+
+	require.ErrorIs(t, open(t, path).Check(t.Context()), cardstore.ErrNoDatabase)
+}
+
+// execute runs a statement on the database at path.
+func execute(t *testing.T, path, statement string) {
 	t.Helper()
 
 	db, err := sql.Open("sqlite", path)
 	require.NoError(t, err)
 	defer db.Close()
 
-	_, err = db.ExecContext(t.Context(), "PRAGMA user_version = 9999")
+	_, err = db.ExecContext(t.Context(), statement)
 	require.NoError(t, err)
 }
 

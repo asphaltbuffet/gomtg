@@ -67,13 +67,32 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	info, err := readInfo(ctx, db)
 	if err != nil {
 		_ = db.Close()
-		if isDamaged(err) {
-			return nil, fmt.Errorf("%w: %s is damaged: %w", ErrNoDatabase, path, err)
+		if isOutOfReach(ctx, err) {
+			return nil, fmt.Errorf("opening card database %s: %w", path, err)
 		}
-		return nil, fmt.Errorf("opening card database %s: %w", path, err)
+		return nil, fmt.Errorf("%w: %s: %w", ErrNoDatabase, path, err)
 	}
 
 	return &Store{db: db, info: info}, nil
+}
+
+// Check looks for damage in the whole database, which [Open] does not. The error
+// wraps [ErrNoDatabase] if there is any.
+func (s *Store) Check(ctx context.Context) error {
+	var result string
+
+	err := s.db.QueryRowContext(ctx, "PRAGMA quick_check(1)").Scan(&result)
+	if err != nil && isOutOfReach(ctx, err) {
+		return fmt.Errorf("checking card database: %w", err)
+	}
+	if err != nil {
+		return fmt.Errorf("%w: it is damaged: %w", ErrNoDatabase, err)
+	}
+	if result != "ok" {
+		return fmt.Errorf("%w: it is damaged: %s", ErrNoDatabase, result)
+	}
+
+	return nil
 }
 
 // Close closes the database.
@@ -247,16 +266,26 @@ func openDB(path, options string) (*sql.DB, error) {
 	return db, nil
 }
 
-// isDamaged reports whether err means that the file is not a working database.
-func isDamaged(err error) bool {
-	e, ok := errors.AsType[*sqlite.Error](err)
+// isOutOfReach reports whether err says nothing about the state of the database: the
+// user stopped the command, or the file could not be read just now. Every other error
+// means that the file does not hold what a finished database holds.
+func isOutOfReach(ctx context.Context, err error) bool {
+	if ctx.Err() != nil {
+		return true
+	}
 
+	e, ok := errors.AsType[*sqlite.Error](err)
 	if !ok {
 		return false
 	}
 
 	const primary = 0xff // the low byte; the rest adds detail
-	code := e.Code() & primary
 
-	return code == sqlite3.SQLITE_NOTADB || code == sqlite3.SQLITE_CORRUPT
+	switch e.Code() & primary {
+	case sqlite3.SQLITE_PERM, sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED, sqlite3.SQLITE_NOMEM,
+		sqlite3.SQLITE_INTERRUPT, sqlite3.SQLITE_IOERR, sqlite3.SQLITE_CANTOPEN, sqlite3.SQLITE_AUTH:
+		return true
+	}
+
+	return false
 }

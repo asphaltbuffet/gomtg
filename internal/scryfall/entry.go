@@ -69,13 +69,18 @@ type entry struct {
 // isCard reports whether e is a Card, not a token or other object that cannot go
 // in a Deck.
 func (e *entry) isCard() bool {
-	switch e.Layout {
+	main := e.face
+	if e.Layout == layoutReversible && len(e.Faces) > 0 {
+		main = e.Faces[0] // says what is printed on both sides, which can be a token
+	}
+
+	switch main.Layout {
 	case "token", "double_faced_token", "emblem", "art_series", "front_card", "planar", "scheme", "vanguard":
 		return false
 	}
 
 	// A few of these objects have an ordinary layout.
-	kind, _, _ := strings.Cut(e.TypeLine, " ")
+	kind, _, _ := strings.Cut(main.TypeLine, " ")
 	switch kind {
 	case "Token", "Card", "Emblem", "Dungeon", "Stickers":
 		return false

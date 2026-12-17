@@ -192,18 +192,31 @@ func load(ctx context.Context, b *cardstore.Builder, r *scryfall.Reader) (int, [
 // currentInfo describes the database at path. It returns nil if there is none that
 // can be used.
 func currentInfo(ctx context.Context, path string) (*cardstore.Info, error) {
-	store, err := cardstore.Open(ctx, path)
+	info, err := checkedInfo(ctx, path)
 	if errors.Is(err, cardstore.ErrNoDatabase) {
 		return nil, nil //nolint:nilnil // having no database is normal, and nil says so
 	}
 	if err != nil {
 		return nil, err
 	}
-	defer store.Close()
-
-	info := store.Info()
 
 	return &info, nil
+}
+
+// checkedInfo describes the database at path after looking for damage, so that a
+// sync never calls a broken database fresh.
+func checkedInfo(ctx context.Context, path string) (cardstore.Info, error) {
+	store, err := cardstore.Open(ctx, path)
+	if err != nil {
+		return cardstore.Info{}, err
+	}
+	defer store.Close()
+
+	if err = store.Check(ctx); err != nil {
+		return cardstore.Info{}, err
+	}
+
+	return store.Info(), nil
 }
 
 func newSyncResult(status SyncStatus, info cardstore.Info, path string) *SyncResult {

@@ -53,7 +53,7 @@ internal/app ──► internal/scryfall     download and read Scryfall's file
 
 ## What happens when `sync` runs
 
-1. `App.Sync` opens the database. One that is missing, damaged, or has another schema version counts as no database. With `--force` this step is skipped.
+1. `App.Sync` opens the database and checks all of it for damage. One that is missing, damaged, or has another schema version counts as no database. With `--force` this step is skipped.
 2. If the data is at most `max_data_age` days old, it returns the status `fresh` without using the network.
 3. `scryfall.Client` asks for the date of the latest file. If the database already has it, the status is `unchanged`.
 4. `cardstore.Create` starts a new database in a temporary file next to the old one.
