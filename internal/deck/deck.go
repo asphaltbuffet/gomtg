@@ -41,13 +41,14 @@ var ErrNoCards = errors.New("no cards found in the decklist")
 
 // Entry is one card line of a Decklist.
 type Entry struct {
-	Quantity  int
-	Name      string // as written; look it up with [card.NameKey] rules
-	Set       string // lower case, empty if not given
-	Collector string // empty if not given
-	Finish    Finish
-	Section   Section
-	Line      int // starting at 1
+	Quantity   int
+	Name       string   // as written; look it up with [card.NameKey] rules
+	Set        string   // lower case, empty if not given
+	Collector  string   // empty if not given
+	Categories []string // Archidekt categories, as written; empty if none
+	Finish     Finish
+	Section    Section
+	Line       int // starting at 1
 }
 
 // Dropped counts the copies left out under one unrecognized header.
@@ -73,6 +74,8 @@ var (
 	finishRE   = regexp.MustCompile(`(?i)\s+(\*[fe]\*|#foil|\(foil\))$`)
 	printingRE = regexp.MustCompile(`^(.+?)\s+\(([A-Za-z0-9]{2,6})\)(?:\s+(\S+))?$`)
 	sbPrefixRE = regexp.MustCompile(`(?i)^SB:\s*(\S.*)$`)
+	// Archidekt ends a line with its categories and tags: "[Ramp,Draw] ^Have,#37d67a^".
+	categoryRE = regexp.MustCompile(`\s+(\[[^\]]*\]|\^[^^]*\^)$`)
 )
 
 // Parse reads a Decklist as exported by Moxfield, Archidekt, Arena, or MTGO.
@@ -218,7 +221,7 @@ func isLabel(line string) bool {
 	return strings.HasSuffix(line, ":") && !unicode.IsDigit([]rune(line)[0])
 }
 
-// parseCard reads a card line such as "4x Sol Ring (C21) 263 *F*".
+// parseCard reads a card line such as "4x Sol Ring (C21) 263 *F* [Ramp]".
 func parseCard(line string) (Entry, bool) {
 	e := Entry{Quantity: 1, Finish: FinishNone}
 
@@ -229,6 +232,20 @@ func parseCard(line string) (Entry, bool) {
 		}
 
 		e.Quantity, line = q, m[2]
+	}
+
+	for {
+		m := categoryRE.FindStringIndex(line)
+		if m == nil {
+			break
+		}
+
+		if text := line[m[0]:]; strings.Contains(text, "[") {
+			cats := strings.Split(strings.Trim(strings.TrimSpace(text), "[]"), ",")
+			e.Categories = append(trimmed(cats), e.Categories...)
+		}
+
+		line = line[:m[0]]
 	}
 
 	if m := finishRE.FindStringSubmatch(line); m != nil {
@@ -251,4 +268,17 @@ func finishOf(mark string) Finish {
 	}
 
 	return FinishFoil
+}
+
+// trimmed returns the non-empty names in names, without surrounding space.
+func trimmed(names []string) []string {
+	var out []string
+
+	for _, n := range names {
+		if n = strings.TrimSpace(n); n != "" {
+			out = append(out, n)
+		}
+	}
+
+	return out
 }
