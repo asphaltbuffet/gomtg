@@ -6,7 +6,9 @@
 ├── cmd/
 │   ├── root.go              global flags, config loading, output mode
 │   ├── curve.go             the curve command
+│   ├── deckrun.go           reads a decklist and opens card data; shared by curve and roles
 │   ├── odds.go              the odds command
+│   ├── roles.go             the roles command
 │   └── sync.go              the sync command
 ├── internal/
 │   ├── analysis/
@@ -19,6 +21,7 @@
 │   │   ├── app.go           App: connects commands to analyses and card data
 │   │   ├── cards.go         opens the card database for deck commands
 │   │   ├── curve.go         looks up a decklist and counts its curve
+│   │   ├── roles.go         looks up a decklist and counts its Roles
 │   │   ├── deck.go          picks the format, opens a deck, words the stderr notes
 │   │   ├── resolve.go       CardLookup, and Resolve: one lookup per name
 │   │   ├── mocks/           the mock of CardSource (generated, not committed)
@@ -31,6 +34,8 @@
 │   │   └── testdata/        a small bulk file with real entries
 │   ├── card/
 │   │   ├── card.go          Card, Printing and price types
+│   │   ├── role.go          Role, the jobs a Card does in a Deck
+│   │   ├── classify.go      works out the Roles of a Card from its rules text
 │   │   ├── enum.go          Legality and BorderColor
 │   │   └── name.go          NameKey, the form of a name used for lookups
 │   ├── cardstore/

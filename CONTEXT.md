@@ -50,7 +50,11 @@ _Avoid_: Maybeboard (cards under consideration, which are not part of the **Deck
 
 **Role**:
 A job a **Card** does in a **Deck**: Ramp, Card Draw, Spot Removal, Counterspell, Board Wipe, Tutor, or Protection. A **Card** has zero or more **Roles**, so role counts can add up to more than the size of the **Deck**.
-_Avoid_: Category, tag (a tag is Scryfall's; a **Role** is ours), function
+_Avoid_: tag (a tag is Scryfall's; a **Role** is ours), function
+
+**Category**:
+A label on a **Card** in an exported decklist, such as `[Removal]` in Archidekt. The player may have set it, or the deck builder may have assigned it by default. When it names a **Role**, the **Card** has that **Role** in addition to the ones its rules text gives it; a **Category** never takes a **Role** away.
+_Avoid_: Role (a **Category** comes from the deck builder; a **Role** is ours)
 
 **Land**:
 A **Card** whose front face has the Land type, including artifact lands and land creatures.

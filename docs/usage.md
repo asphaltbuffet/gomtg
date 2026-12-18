@@ -114,9 +114,33 @@ Export the deck as text from Moxfield, Archidekt, Arena, or MTGO, and give `curv
 - "Cards found: 11 of 12" appears when a name is not recognized. A warning on stderr names it, for example a misspelling. `gomtg` never guesses at names, so fix the name in the decklist.
 - Split cards use Scryfall's mana value for the whole card, so Fire // Ice counts as 4, not 2.
 
+### Do I have enough ramp, draw, and removal?
+
+```console
+$ gomtg roles deck.txt
+Role          Cards
+Ramp              2  Cultivate ×1, Sol Ring ×1
+Card Draw         1  Rhystic Study ×1
+Spot Removal      2  Path to Exile ×1, Swords to Plowshares ×1
+Counterspell      1  Counterspell ×1
+Board Wipe        1  Wrath of God ×1
+Tutor             1  Demonic Tutor ×1
+Protection        1  Heroic Intervention ×1
+
+A Card can fill several Roles, so these counts can add up to more than the Deck.
+10 Lands with no Role
+Cards found: 19 of 20
+```
+
+`roles` reads decklists and picks the Commander the same way `curve` does.
+
+- Roles come from each card's rules text, so the same card has the same Roles in every deck. If your export names categories, as Archidekt's does, a category such as `[Removal]` or `[Ramp]` adds that Role to the card, and never removes one. [Roles](roles.md) says what each Role means.
+- A card can have several Roles, so the counts can add up to more than the deck. Cultivate is Ramp and not a Tutor, because a search for a land does not count as tutoring. A sweeper is a Board Wipe and not Spot Removal.
+- Commanders and the main deck are counted, by number of copies. The sideboard is not. A Land that a category puts in a Role, such as Wasteland filed under `[Removal]`, is counted; Lands with no Role are only counted in one line, not listed.
+
 ## Card data
 
-`gomtg sync` downloads card data from Scryfall and builds a local database. The download is about 53 MiB, and the database takes about 54 MiB. `odds` does not need it.
+`gomtg sync` downloads card data from Scryfall and builds a local database. The download is about 53 MiB, and the database takes about 55 MiB. `odds` does not need it.
 
 ```console
 $ gomtg sync
@@ -157,7 +181,7 @@ format = "commander" # default deck format; "standard" if not set
 max_data_age = 14    # days before card data counts as old; 7 if not set, at least 1
 ```
 
-`GOMTG_FORMAT` and `GOMTG_MAX_DATA_AGE` override the file. `--format` overrides both. An unknown format name in the file or the variable is an error, listing the valid names, only when `curve` reads it. `curve` is the only command that reads the format so far.
+`GOMTG_FORMAT` and `GOMTG_MAX_DATA_AGE` override the file. `--format` overrides both. An unknown format name in the file or the variable is an error, listing the valid names, only when `curve` reads it. `curve` and `roles` are the commands that read the format so far.
 
 ### Output mode
 

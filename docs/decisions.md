@@ -4,6 +4,7 @@ Decisions that shape the current code. Larger ones about planned features have t
 
 - [ADR 0001](adr/0001-local-card-database.md): a local card database instead of live lookups
 - [ADR 0002](adr/0002-roles-from-community-tags.md): card roles from community tags, not rules text
+- [ADR 0003](adr/0003-roles-from-rules-text.md): card roles from rules text and the deck's categories, replacing 0002
 
 The [design](design.md) covers the remaining product decisions.
 

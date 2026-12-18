@@ -44,7 +44,7 @@ Formats are chosen with `--format`, not with separate commands.
 - An entry that cannot be read, or has no ID or name, is skipped with one warning for all of them and counted in the result. If more than 1% of entries are skipped, the sync fails and the old database stays, because Scryfall has probably changed its format. Entries left out on purpose, such as tokens, do not count.
 - A sync also fails when the download is cut off or sends nothing for 30 seconds. There is no limit on total time, no automatic retry, and no locking: each sync builds its own temporary file, and the last to finish wins. Temporary files older than a day are deleted by the next sync.
 - Requests use the client name `gomtg/<version>` and contain nothing about the user.
-- Inherited tags are resolved during `sync`, which stores roles and salt categories per card.
+- Inherited tags are resolved during `sync`, which stores salt categories per card.
 
 ## Deck input
 
@@ -72,7 +72,9 @@ Formats are chosen with `--format`, not with separate commands.
 
 ## Roles
 
-Ramp, Card Draw, Spot Removal, Counterspell, Board Wipe, Tutor, Protection. A card can have several. Tutor covers only searches for non-land cards, because the community tags also count land ramp as tutoring. Untagged cards are shown with no role.
+Ramp, Card Draw, Spot Removal, Counterspell, Board Wipe, Tutor, Protection. A card can have several. Tutor covers only searches for non-land cards. Cards that fit no Role are shown with no role. [What each Role means](roles.md) is written for players.
+
+A Role comes from the card's rules text, type line, and produced mana, matched by `card.ClassifyRoles`. A category in a decklist export, such as Archidekt's `[Removal]`, adds a Role and never removes one. [ADR 0003](adr/0003-roles-from-rules-text.md) records why. `roles` counts Commanders and the main deck by copies, leaves out the Sideboard, lists spells with no Role, and only counts Lands with no Role.
 
 ## Bracket
 
