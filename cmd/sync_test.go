@@ -94,7 +94,7 @@ func TestSyncCmd_SkippedEntries(t *testing.T) {
 	expectDownload(source, time.Now(), content)
 	_, stderr, err := runSync(t, source)
 	require.NoError(t, err)
-	assert.Contains(t, stderr, "Warning: skipped 4 entries that could not be read: line 16: ")
+	assert.Contains(t, stderr, "Warning: skipped 4 entries that could not be read: line 19: ")
 	assert.Contains(t, stderr, "; and 1 more\n")
 
 	expectDownload(source, time.Now(), content)

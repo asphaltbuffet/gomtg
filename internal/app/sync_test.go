@@ -283,7 +283,7 @@ func TestSync_FailureKeepsTheOldDatabase(t *testing.T) {
 		"stalled": {iotest.ErrReader(errors.New("no data received")), "no data received"},
 		"format changed": {
 			bytes.NewReader(apptesting.BulkFile(t, []string{changed})),
-			"14 of 15 entries could not be read",
+			"17 of 18 entries could not be read",
 		},
 		"no cards": {bytes.NewReader(apptesting.BulkFile(t, apptesting.Tokens(5))), "has no cards"},
 		"empty":    {bytes.NewReader(apptesting.BulkFile(t, nil)), "has no cards"},
