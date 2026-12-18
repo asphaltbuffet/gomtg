@@ -63,6 +63,10 @@ internal/app ──► internal/scryfall     download and read Scryfall's file
 6. `analysis.Curve` counts the spells and returns a `CurveResult`.
 7. `OutputWriter.Result` encodes the struct, or calls `render.Curve`.
 
+## What happens when `roles` runs
+
+It follows the steps of `curve`, because both are built by `newDeckCommand` in `cmd/deckrun.go`: the same input, format, card data, warnings, and output. Only step 6 differs. `analysis.Roles` groups the resolved deck by the Roles of each Card, which `card.ClassifyRoles` works out from its rules text, type line, and produced mana plus the Roles named by the entry's categories, and returns a `RolesResult`. `render.Roles` writes it as text.
+
 ## What happens when `sync` runs
 
 1. `App.Sync` opens the database and checks all of it for damage. One that is missing, damaged, or has another schema version counts as no database. With `--force` this step is skipped.

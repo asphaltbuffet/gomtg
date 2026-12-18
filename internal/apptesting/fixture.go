@@ -12,8 +12,8 @@ import (
 
 // The number of Cards and Printings in the fixture.
 const (
-	FixtureCards     = 12
-	FixturePrintings = 14
+	FixtureCards     = 15
+	FixturePrintings = 17
 )
 
 // fixture holds real entries from Scryfall, cut down to the fields gomtg reads. It

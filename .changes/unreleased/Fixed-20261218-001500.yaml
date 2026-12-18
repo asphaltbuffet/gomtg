@@ -1,0 +1,5 @@
+kind: Fixed
+body: Read Archidekt decklist lines that end with category tags, such as "[Ramp]", so their cards are found
+time: 2026-12-18T00:15:00.000000000-05:00
+custom:
+    Issue: '#10'

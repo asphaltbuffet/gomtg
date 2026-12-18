@@ -1,0 +1,5 @@
+kind: Added
+body: Add the roles command, which counts the cards that fill each Role, from each card's rules text, with categories from an Archidekt export adding Roles
+time: 2026-12-17T23:00:00.000000000-05:00
+custom:
+    Issue: '#10'

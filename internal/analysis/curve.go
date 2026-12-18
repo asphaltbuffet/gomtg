@@ -103,14 +103,21 @@ func (t *tally) slots(ss []deck.Slot, commander bool) {
 
 // unrecognized records e, adding to the count if the same name was already seen.
 func (t *tally) unrecognized(e deck.Entry) {
+	t.res.Unrecognized = addUnrecognized(t.res.Unrecognized, t.missing, e)
+}
+
+// addUnrecognized adds e to list, merging it with an entry of the same name. seen maps
+// a name key to a position in list, and is kept up to date.
+func addUnrecognized(list []Unrecognized, seen map[string]int, e deck.Entry) []Unrecognized {
 	key := card.NameKey(e.Name)
-	if i, ok := t.missing[key]; ok {
-		t.res.Unrecognized[i].Count += e.Quantity
-		return
+	if i, ok := seen[key]; ok {
+		list[i].Count += e.Quantity
+		return list
 	}
 
-	t.missing[key] = len(t.res.Unrecognized)
-	t.res.Unrecognized = append(t.res.Unrecognized, Unrecognized{Name: e.Name, Count: e.Quantity})
+	seen[key] = len(list)
+
+	return append(list, Unrecognized{Name: e.Name, Count: e.Quantity})
 }
 
 // card counts q copies of c as Lands or as spells in the curve.

@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"io"
 	"strconv"
 	"strings"
 
@@ -16,12 +15,10 @@ import (
 )
 
 func newCurveCmd(open openApp) *cobra.Command {
-	var flags *cli.DeckFlags
-
-	cmd := &cobra.Command{
-		Use:   "curve [file]",
-		Short: "Show the mana curve of a deck",
-		Long: `Show how many spells a deck has at each mana value, from 0 to 7 or more, with
+	return newDeckCommand(open, deckCommand[*analysis.CurveResult]{
+		use:   "curve [file]",
+		short: "Show the mana curve of a deck",
+		long: `Show how many spells a deck has at each mana value, from 0 to 7 or more, with
 the average mana value of the spells and the number of Lands.
 
 The decklist is a plain-text export from Moxfield, Archidekt, Arena, or MTGO. It is
@@ -37,73 +34,16 @@ paired. The format comes from --format, then the config file, then standard.
 
 Card data is downloaded the first time it is needed. If it is older than the
 max_data_age setting, a warning says so; use "gomtg sync" to update it.`,
-		Example: `  gomtg curve deck.txt
+		example: `  gomtg curve deck.txt
   pbpaste | gomtg curve --json
   gomtg curve --format commander deck.txt
   gomtg curve --commander "Tymna the Weaver" --commander "Thrasios, Triton Hero" deck.txt`,
-		Args: cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			a, err := open(cmd.Context())
-			if err != nil {
-				return err
-			}
-
-			opts := app.DeckOptions{Format: flags.Format, Commanders: flags.Commanders}
-
-			// A misspelled format fails before any card data is downloaded.
-			if _, err = a.Format(opts); err != nil {
-				return err
-			}
-
-			var path string
-			if len(args) == 1 {
-				path = args[0]
-			}
-
-			in, err := cli.OpenInput(path, cmd.InOrStdin())
-			if err != nil {
-				return err
-			}
-			defer in.Close()
-
-			list, err := deck.Parse(in)
-			if err != nil {
-				return fmt.Errorf("reading decklist: %w", err)
-			}
-
-			out := cli.NewOutputWriterFromConfig(cmd.OutOrStdout(), cmd.ErrOrStderr(), a.Config())
-
-			warnAboutDecklist(out, list)
-
-			cards, err := a.OpenCards(cmd.Context(), out.DownloadProgress("card data"))
-			if err != nil {
-				return err
-			}
-			defer cards.Close()
-
-			if cards.Stale {
-				out.Warn(fmt.Sprintf("card data is more than %d days old (limit %d); run gomtg sync to update it",
-					cards.AgeDays, a.Config().MaxDataAge))
-			}
-
-			res, msgs, err := a.Curve(cmd.Context(), cards, list, opts)
-			if err != nil {
-				return err
-			}
-
-			reportMessages(out, msgs)
-
-			if len(res.Unrecognized) > 0 {
-				out.Warn(unrecognizedWarning(res.Unrecognized))
-			}
-
-			return out.Result(res, func(w io.Writer) error { return render.Curve(w, res) })
+		analyze: func(cmd *cobra.Command, run *deckRun) (*analysis.CurveResult, app.Messages, error) {
+			return run.app.Curve(cmd.Context(), run.cards, run.list, run.opts)
 		},
-	}
-
-	flags = cli.AddDeckFlags(cmd)
-
-	return cmd
+		unrecognized: func(r *analysis.CurveResult) []analysis.Unrecognized { return r.Unrecognized },
+		render:       render.Curve,
+	})
 }
 
 // reportMessages prints what the app has to say about the deck.

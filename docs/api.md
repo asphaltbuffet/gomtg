@@ -114,6 +114,35 @@ gomtg curve [file]
 | `total` | number | Copies in the main deck and Commanders |
 | `unrecognized` | array | `{name, count}` for each name no Card has |
 
+## `gomtg roles`
+
+Shows how many cards fill each Role.
+
+```
+gomtg roles [file]
+```
+
+The argument, the decklist rules, the Commander rules, the card data download, and the warnings are the same as for [`curve`](#gomtg-curve). Besides the [global flags](#global-flags):
+
+- Main-deck cards and Commanders are counted, by copies. The Sideboard and Maybeboard are not.
+- A card's Roles come from its rules text, type line, and the mana it makes; [Roles](roles.md) says what each one means. If the decklist names a category for a card, as Archidekt exports do (`1x Sol Ring (c21) 263 [Ramp]`), and the category is the name of a Role, the card has that Role too. A category never removes a Role.
+- A card that fits no Role has none. Lands with no Role are counted in `roleless_lands` and not listed.
+
+### JSON result
+
+| Field | Type | Meaning |
+|---|---|---|
+| `roles` | array | Seven entries, always in this order: Ramp, Card Draw, Spot Removal, Counterspell, Board Wipe, Tutor, Protection |
+| `roles[].role` | string | The Role's name, such as `Card Draw` |
+| `roles[].count` | number | Copies of cards that fill the Role. A card with several Roles is in several counts |
+| `roles[].cards` | array | `{name, quantity}` for each card, by name |
+| `no_role` | array | `{name, quantity}` for each spell with no Role, by name |
+| `roleless_lands` | number | Copies of Lands with no Role |
+| `commanders` | array of strings | Names of the Commanders found |
+| `resolved` | number | Copies whose Card was found |
+| `total` | number | Copies in the main deck and Commanders |
+| `unrecognized` | array | `{name, count}` for each name no Card has |
+
 ## `gomtg sync`
 
 Downloads card data from Scryfall and builds the local card database.
